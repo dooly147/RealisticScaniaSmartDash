@@ -1,31 +1,32 @@
 // The settings, in a small window over the game: which window stands left and right on the dashboard, and the keys. One key opens it (Shift+F10 at first), the same key or the cross closes it.
 // It lives in a thread of its own and is drawn with GDI+ into a picture that Windows lays over the game.
 #include "hold.h"
+#include "lang.h"
 #include <cstdarg>
 #include <objidl.h>
 #include <gdiplus.h>
 namespace ui {
 using namespace Gdiplus;
 static HANDLE thread; static HWND wnd, gameWnd, shade, toast; static bool parked, behind; static volatile ULONGLONG beat; static volatile LONG step, turn; static ULONG_PTR token; static volatile LONG open_, quitting; static ULONGLONG closedAt, takenAt, openedAt; static float K = 1; static int hot = -1, picked = -1, wait_ = -1, pressed = -1; static HMODULE self_; static POINT origin;
-enum { W = 392, H = 492, ROWS = 6 };                                         // before it is scaled
-enum { CLOSE = 0, PREV = 10, NEXT = 20, KEY = 30, OFF = 40, RESET = 50, NEWS = 60, HOME = 80 };       // what can be clicked: + 0, 1 the side, + 0, 1, 2 the key
+enum { W = 392, H = 536, ROWS = 7 };                                         // before it is scaled
+enum { CLOSE = 0, PREV = 10, NEXT = 20, KEY = 30, OFF = 40, RESET = 50, NEWS = 60, WIPE = 70, HOME = 80, SCORE = 90, TURN = 100 };       // what can be clicked: + 0, 1 the side, + 0, 1, 2 the key
 struct Spot { int id; float x, y, w, h; };
 static void tell(const char *); static bool busy(); static void note(const char *, ...);
-static float rowY(int r) { return r < 2 ? 88.f + r * 46 : r < 5 ? 224.f + (r - 2) * 43 : 396.f; }
+static float rowY(int r) { return r < 2 ? 88.f + r * 46 : r < 5 ? 224.f + (r - 2) * 43 : r < 6 ? 363.f : 440.f; }
+// The driving score has a page of its own: it slides in from the right, the settings go out to the left, and back
+static int page; static ULONGLONG slideAt; constexpr int SLIDE = 220;
+static float slid() { const ULONGLONG t = GetTickCount64() - slideAt; if (!slideAt || t >= (ULONGLONG)SLIDE) return page ? 1.f : 0.f; const float a = t / (float)SLIDE, e = 1 - (1 - a) * (1 - a) * (1 - a); return page ? e : 1 - e; }          // 0 the settings, 1 the score
+static bool sliding() { return slideAt && GetTickCount64() - slideAt < SLIDE; }
 static int spots(Spot *s) {
+  if (page) { int n = 0; s[n++] = {CLOSE, W - 44.f, 6, 34, 32}; s[n++] = {TURN, 8, 4, 170, 38}; s[n++] = {WIPE, W - 18 - 150.f, H - 41.f, 150, 32}; return n; }
   int n = 0; s[n++] = {CLOSE, W - 44.f, 6, 34, 32};
   for (int i = 0; i < 2; i++) { s[n++] = {PREV + i, 118, rowY(i), 36, 34}; s[n++] = {NEXT + i, W - 18 - 36.f, rowY(i), 36, 34}; }
   for (int i = 0; i < 3; i++) { s[n++] = {KEY + i, 208, rowY(2 + i), i < 2 ? 124.f : 166.f, 34}; if (i < 2) s[n++] = {OFF + i, W - 18 - 34.f, rowY(2 + i), 34, 34}; }
-  s[n++] = {NEWS, W - 18 - 76.f, rowY(5), 76, 34}; s[n++] = {HOME, W - 18 - 76.f, 364, 76, 26};
+  s[n++] = {SCORE, 10, rowY(5) - 2, W - 20.f, 38}; s[n++] = {NEWS, W - 18 - 76.f, rowY(6), 76, 34}; s[n++] = {HOME, W - 18 - 76.f, 408, 76, 26};
   s[n++] = {RESET, 18, H - 38.f, 116, 26}; return n;
 }
-static const wchar_t *say_(int k) {
-  static const wchar_t *EN[] = {L"Side windows", L"Left", L"Right", L"Keys", L"Next window, left", L"Next window, right", L"Open these settings", L"Press a key …", L"Default keys", L"Click a key to change it", L"Press the new key · Esc cancels", L"none", L"That key was in use: the two are swapped", L"Updates", L"Tell me about new versions", L"On", L"Off"};
-  return EN[k];
-}
-static const wchar_t *kindName(int k) {
-  static const wchar_t *EN[] = {L"Fuel and AdBlue", L"Fuel consumption", L"Weights", L"Brake air pressure", L"Coolant, oil, battery", L"Destination and rest", L"Trip", L"Empty"};  return k < 0 || k >= panels::KINDS ? L"" : EN[k];
-}
+static const wchar_t *say_(int k) { return words::get(k); }
+static const wchar_t *kindName(int k) { static const unsigned char OF[] = {words::T_FUEL, words::T_USE, words::T_WEIGHTS, words::T_AIR, words::T_ENGINE, words::T_WAY, words::T_TRIP, words::T_SCORE, words::T_EMPTY}; return k < 0 || k >= panels::KINDS ? L"" : words::get(OF[k]); }
 static void keyName(int k, wchar_t *o, size_t n) {
   if (!k) { wcsncpy(o, say_(11), n - 1); o[n - 1] = 0; return; } o[0] = 0; const int v = k & 255; wchar_t b[24] = L""; if (k & panels::CTRL) wcscat(o, L"Ctrl + "); if (k & panels::ALT) wcscat(o, L"Alt + "); if (k & panels::SHIFT) wcscat(o, L"Shift + ");
   static const struct { int k; const wchar_t *s; } N[] = {{0x20, L"Space"}, {9, L"Tab"}, {13, L"Enter"}, {8, L"Backspace"}, {0x2d, L"Insert"}, {0x2e, L"Delete"}, {0x24, L"Home"}, {0x23, L"End"}, {0x21, L"Page Up"}, {0x22, L"Page Down"}, {0x25, L"←"}, {0x26, L"↑"}, {0x27, L"→"}, {0x28, L"↓"}, {0x13, L"Pause"}, {0x91, L"Scroll Lock"}, {0x14, L"Caps Lock"}, {0x6a, L"Num *"}, {0x6b, L"Num +"}, {0x6d, L"Num −"}, {0x6e, L"Num ."}, {0x6f, L"Num /"}, {4, L"Mouse 3"}, {5, L"Mouse 4"}, {6, L"Mouse 5"}};
@@ -34,24 +35,59 @@ static void keyName(int k, wchar_t *o, size_t n) {
   if (wcslen(o) + wcslen(b) < n) wcscat(o, b);
 }
 static void round_(GraphicsPath &p, float x, float y, float w, float h, float r) { p.AddArc(x, y, r * 2, r * 2, 180, 90); p.AddArc(x + w - r * 2, y, r * 2, r * 2, 270, 90); p.AddArc(x + w - r * 2, y + h - r * 2, r * 2, r * 2, 0, 90); p.AddArc(x, y + h - r * 2, r * 2, r * 2, 90, 90); p.CloseFigure(); }
-static ULONGLONG swappedAt;
+static ULONGLONG swappedAt, askedAt, wipedAt;          // the driving score is cleared by a second click within four seconds
+static bool seated() { return (LONGLONG)(GetTickCount64() - score::was_) < 1000; }          // in the truck: the game sends its frames. In its menu it does not, there the score is not to be cleared
+static int wiping() { const ULONGLONG t = GetTickCount64(); return askedAt && t - askedAt < 4000 ? 1 : wipedAt && t - wipedAt < 2500 ? 2 : 0; }
+// The letters of Windows for the language: Segoe UI has no Korean, Japanese or Chinese ones, Windows would put in just any others. A font is only taken when it has every letter that is needed;
+// where there is none on this computer the settings speak English, so that nobody sees empty boxes
+static bool has(const wchar_t *font, int lang) {          // whether it is there is asked of GDI+: a Korean Windows calls Malgun Gothic by its Korean name, comparing names does not do
+  { FontFamily a(font); if (!a.IsAvailable()) return false; }
+  const HDC d = CreateCompatibleDC(nullptr); const HFONT f = CreateFontW(-14, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, 0, 0, font); if (!d || !f) { if (d) DeleteDC(d); if (f) DeleteObject(f); return false; } const HGDIOBJ old = SelectObject(d, f); bool all = true;
+  for (int k = 0; all && k < words::COUNT; k++) { const wchar_t *t = words::ALL[lang].s[k]; const int n = (int)wcslen(t); WORD g[400]; if (n > 400 || GetGlyphIndicesW(d, t, n, g, GGI_MARK_NONEXISTING_GLYPHS) == GDI_ERROR) { all = false; break; } for (int i = 0; i < n; i++) if (g[i] == 0xffff) all = false; }
+  SelectObject(d, old); DeleteObject(f); DeleteDC(d); return all;
+}
+static const wchar_t *fontOf(int lang) {          // nullptr: none that can write it
+  const char *c = words::ALL[lang].code; const wchar_t *w[] = {!strcmp(c, "ko") ? L"Malgun Gothic" : !strcmp(c, "ja") ? L"Yu Gothic UI" : !strcmp(c, "zh") ? L"Microsoft YaHei UI" : !strcmp(c, "zh_tw") ? L"Microsoft JhengHei UI" : L"Segoe UI", !strcmp(c, "ja") ? L"Meiryo UI" : !strcmp(c, "zh") ? L"Microsoft YaHei" : !strcmp(c, "zh_tw") ? L"Microsoft JhengHei" : L"Tahoma", L"Arial"}; for (const wchar_t *n : w) if (has(n, lang)) return n; return nullptr;
+}
+static const wchar_t *face() { static int of = -1; static const wchar_t *f = L"Arial"; if (of == words::now) return f; const wchar_t *n = fontOf(words::now); if (!n && words::now) { words::now = 0; n = fontOf(0); } of = words::now; return f = n ? n : L"Arial"; }
+// The same signs as on the dashboard: a truck on a hill, a brake, a truck behind a car
+static void sign(Graphics &g, int k, float x, float y, float z, Color c, Color back) {
+  const GraphicsState was = g.Save(); g.TranslateTransform(x, y); g.ScaleTransform(z, z); SolidBrush b(c), e(back); Pen p(c, 3); p.SetLineCap(LineCapRound, LineCapRound, DashCapFlat);
+  const auto cab = [&](float u, float v, float q) { const GraphicsState s = g.Save(); g.TranslateTransform(u, v); g.ScaleTransform(q, q); PointF o[] = {{-9.6f, -2.6f}, {-9.6f, -10}, {-6.8f, -16.6f}, {9.6f, -16.6f}, {9.6f, -2.6f}}, w[] = {{-7.2f, -9.2f}, {-5.2f, -13.6f}, {-1.8f, -13.6f}, {-1.8f, -9.2f}}; g.FillPolygon(&b, o, 5); g.FillPolygon(&e, w, 4); for (float t : {-4.6f, 4.6f}) g.FillEllipse(&e, t - 3.7f, -6.3f, 7.4f, 7.4f), g.FillEllipse(&b, t - 2.3f, -4.9f, 4.6f, 4.6f); g.Restore(s); };
+  if (k == 0) { cab(24, 26.5f, 1.12f); g.DrawBezier(&p, 4.f, 37.f, 14.f, 27.5f, 34.f, 27.5f, 44.f, 37.f); }
+  if (k == 1) { g.DrawEllipse(&p, 14.4f, 12.4f, 19.2f, 19.2f); Pen q(c, 4.6f); g.DrawArc(&q, 7.8f, 5.8f, 32.4f, 32.4f, -49, 98); g.DrawArc(&q, 7.8f, 5.8f, 32.4f, 32.4f, 131, 98); }
+  if (k == 2) { cab(33.5f, 33, .98f); GraphicsPath a; a.AddLine(2.6f, 31.f, 2.6f, 25.6f); a.AddLine(2.6f, 25.6f, 6.f, 24.4f); a.AddBezier(6.f, 24.4f, 8.4f, 19.8f, 9.4f, 19.4f, 12.f, 19.4f); a.AddBezier(12.f, 19.4f, 16.f, 19.4f, 16.8f, 21.f, 18.4f, 24.4f); a.AddLine(18.4f, 24.4f, 20.2f, 25.4f); a.AddLine(20.2f, 25.4f, 20.2f, 31.f); a.CloseFigure(); g.FillPath(&b, &a); PointF w[] = {{8.2f, 25}, {9.8f, 22}, {11.4f, 21.8f}, {11.4f, 25}}; g.FillPolygon(&e, w, 4); for (float t : {7.4f, 15.6f}) g.FillEllipse(&e, t - 3, 28.f, 6.f, 6.f), g.FillEllipse(&b, t - 1.9f, 29.1f, 3.8f, 3.8f); g.DrawLine(&p, 3.f, 40.f, 45.f, 40.f); }
+  g.Restore(was);
+}
+template <class P, class F> static void drawScore(Graphics &g, P put, F fill, Color INK, Color SOFT, Color TEAL, Color BOX, Color HOT, Color DARK, Color BACK) {
+  for (int k = 0; k < 3; k++) { const float y = 56.f + k * 118; fill(BOX, 18, y, W - 36.f, 110, 8); sign(g, k, 29, y + 10, .92f, INK, BOX); put(say_(words::T_HILL + k), 86, y + 9, 190, 26, 15, INK, 0, true);
+    wchar_t v[16] = L"-- %"; const int n = score::percent(k); if (n >= 0) swprintf(v, 16, L"%d %%", n); put(v, 280, y + 9, W - 18 - 12 - 280.f, 26, 15, n < 0 ? SOFT : TEAL, 2, true); put(say_(words::T_DHILL + k), 86, y + 37, W - 18 - 12 - 86.f, 68, 12.5f, SOFT, 0, false, true); }
+  put(say_(words::T_STARS), 18, 412, W - 36.f, 34, 12, SOFT, 0, false, true); put(say_(words::T_NOTC), 18, 448, W - 36.f, 34, 12, SOFT, 0, false, true);
+  const bool in = seated(); const int w = in ? wiping() : 0; put(say_(words::T_SEAT), 18, H - 41.f, W - 18 - 150 - 18 - 10.f, 32, 12, in ? SOFT : Color(255, 226, 160, 80)); fill(w == 1 ? Color(255, 200, 120, 24) : in && hot == WIPE ? HOT : BOX, W - 18 - 150.f, H - 41.f, 150, 32, 6); put(say_(w == 1 ? 19 : w == 2 ? 20 : 18), W - 18 - 146.f, H - 41.f, 142, 32, 13, !in ? Color(255, 80, 88, 104) : w == 1 ? DARK : w == 2 ? TEAL : INK, 1, w > 0);          // out of the seat the button is dead and says why
+}
 static void draw(Graphics &g) {
   g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.SetPixelOffsetMode(PixelOffsetModeHalf); g.ScaleTransform(K, K);
   const Color BACK(244, 11, 14, 21), LINE(255, 40, 47, 62), BOX(255, 24, 29, 40), HOT(255, 38, 46, 62), INK(255, 226, 234, 246), SOFT(255, 134, 145, 165), TEAL(255, 28, 196, 166), DARK(255, 6, 30, 26);
   const auto fill = [&](Color c, float x, float y, float w, float h, float r) { GraphicsPath p; round_(p, x, y, w, h, r); SolidBrush b(c); g.FillPath(&b, &p); }; const auto edge = [&](Color c, float x, float y, float w, float h, float r, float t) { GraphicsPath p; round_(p, x, y, w, h, r); Pen q(c, t); g.DrawPath(&q, &p); };
-  static const wchar_t *FACE = nullptr; if (!FACE) { FontFamily s(L"Segoe UI"); FACE = s.IsAvailable() ? L"Segoe UI" : L"Arial"; }
-  const auto put = [&](const wchar_t *s, float x, float y, float w, float h, float size, Color c, int al = 0, bool bold = false) { FontFamily f(FACE); const FontFamily *u = f.IsAvailable() ? &f : FontFamily::GenericSansSerif(); Font n(u, size, bold ? FontStyleBold : FontStyleRegular, UnitPixel); StringFormat a(StringFormatFlagsNoWrap); a.SetAlignment(al == 1 ? StringAlignmentCenter : al == 2 ? StringAlignmentFar : StringAlignmentNear); a.SetLineAlignment(StringAlignmentCenter); a.SetTrimming(StringTrimmingEllipsisCharacter); SolidBrush b(c); g.DrawString(s, -1, &n, RectF(x, y, w, h), &a, &b); };
-  fill(BACK, 1, 1, W - 2.f, H - 2.f, 12); edge(LINE, 1, 1, W - 2.f, H - 2.f, 12, 1.2f); fill(TEAL, 18, 15, 4, 16, 2); put(L"Realistic Scania Smart Dash", 28, 6, 300, 34, 16, INK, 0, true);
-  { const float x = W - 27.f, y = 22; Pen p(hot == CLOSE ? INK : SOFT, 1.8f); g.DrawLine(&p, x - 5, y - 5, x + 5, y + 5); g.DrawLine(&p, x - 5, y + 5, x + 5, y - 5); } { Pen p(LINE, 1); g.DrawLine(&p, 1.f, 44.f, W - 1.f, 44.f); g.DrawLine(&p, 18.f, 188.f, W - 18.f, 188.f); g.DrawLine(&p, 18.f, 358.f, W - 18.f, 358.f); g.DrawLine(&p, 1.f, H - 48.f, W - 1.f, H - 48.f); }
+  const wchar_t *FACE = face();
+  const auto put = [&](const wchar_t *s, float x, float y, float w, float h, float size, Color c, int al = 0, bool bold = false, bool lines = false) {          // smaller until it fits: the languages differ in length
+    FontFamily f(FACE); const FontFamily *u = f.IsAvailable() ? &f : FontFamily::GenericSansSerif(); StringFormat a(lines ? 0 : StringFormatFlagsNoWrap); a.SetAlignment(al == 1 ? StringAlignmentCenter : al == 2 ? StringAlignmentFar : StringAlignmentNear); a.SetLineAlignment(lines ? StringAlignmentNear : StringAlignmentCenter); a.SetTrimming(StringTrimmingEllipsisCharacter); SolidBrush b(c);
+    wchar_t own[400]; const wchar_t *text_ = s; for (;; size -= .5f) { s = text_; Font n(u, size, bold ? FontStyleBold : FontStyleRegular, UnitPixel); RectF q; if (lines && words::spaced()) { int k = 0, from = 0, gap_ = -1; for (; text_[k] && k < 398; k++) { own[k] = text_[k]; if (text_[k] == L' ' || !text_[k + 1]) { RectF z; g.MeasureString(own + from, k - from + 1, &n, RectF(0, 0, 4000, 100), &a, &z); if (z.Width > w - 2 && gap_ > from) own[gap_] = L'\n', from = gap_ + 1; if (text_[k] == L' ') gap_ = k; } } own[k] = 0; s = own; a.SetFormatFlags(StringFormatFlagsNoWrap); } g.MeasureString(s, -1, &n, lines ? RectF(0, 0, w, 1000) : RectF(0, 0, 2000, 100), &a, &q); if (size > 8.5f && (lines ? q.Height > h + 1 : q.Width > w + 1)) continue; g.DrawString(s, -1, &n, RectF(x, y, w, h), &a, &b); if (!bold) g.DrawString(s, -1, &n, RectF(x + .45f, y, w, h), &a, &b); break; } };          // plain letters twice, half a point apart: between plain and bold, there is no such one
+  fill(BACK, 1, 1, W - 2.f, H - 2.f, 12); edge(LINE, 1, 1, W - 2.f, H - 2.f, 12, 1.2f); const float at_ = slid();
+  if (page) { Pen p(hot == TURN ? INK : TEAL, 2.4f); p.SetLineCap(LineCapRound, LineCapRound, DashCapFlat); g.DrawLine(&p, 26.f, 16.f, 19.f, 23.f); g.DrawLine(&p, 19.f, 23.f, 26.f, 30.f); put(say_(17), 38, 6, 270, 34, 16, INK, 0, true); } else { fill(TEAL, 18, 15, 4, 16, 2); put(L"Realistic Scania Smart Dash", 28, 6, 300, 34, 16, INK, 0, true); }
+  { const float x = W - 27.f, y = 22; Pen p(hot == CLOSE ? INK : SOFT, 1.8f); g.DrawLine(&p, x - 5, y - 5, x + 5, y + 5); g.DrawLine(&p, x - 5, y + 5, x + 5, y - 5); } { Pen p(LINE, 1); g.DrawLine(&p, 1.f, 44.f, W - 1.f, 44.f); g.DrawLine(&p, 1.f, H - 48.f, W - 1.f, H - 48.f); }
+  g.SetClip(RectF(2, 45, W - 4.f, H - 47.f)); if (at_ > 0) { const GraphicsState k_ = g.Save(); g.TranslateTransform((1 - at_) * W, 0); drawScore(g, put, fill, INK, SOFT, TEAL, BOX, HOT, DARK, BACK); g.Restore(k_); } if (at_ >= 1) return; g.TranslateTransform(-at_ * W, 0);
+  { Pen p(LINE, 1); g.DrawLine(&p, 18.f, 188.f, W - 18.f, 188.f); g.DrawLine(&p, 18.f, 358.f, W - 18.f, 358.f); g.DrawLine(&p, 18.f, 402.f, W - 18.f, 402.f); }
   put(say_(0), 18, 54, 300, 26, 12.5f, TEAL, 0, true); put(say_(3), 18, 194, 300, 26, 12.5f, TEAL, 0, true);
   const auto arrow = [&](float x, float y, int d, Color c) { Pen p(c, 2); p.SetLineCap(LineCapRound, LineCapRound, DashCapFlat); g.DrawLine(&p, x - 2.5f * d, y - 5, x + 2.5f * d, y); g.DrawLine(&p, x + 2.5f * d, y, x - 2.5f * d, y + 5); };
   const auto mark = [&](int row) { if (picked == row) edge(TEAL, 10, rowY(row) - 4, W - 20.f, 42, 8, 1.2f); };          // chosen with the arrow keys
   for (int i = 0; i < 2; i++) { const float y = rowY(i); mark(i); put(say_(1 + i), 18, y, 98, 34, 14, INK); fill(BOX, 118, y, W - 18 - 118.f, 34, 6); if (hot == PREV + i) fill(HOT, 118, y, 36, 34, 6); if (hot == NEXT + i) fill(HOT, W - 18 - 36.f, y, 36, 34, 6); arrow(136, y + 17, -1, hot == PREV + i ? INK : SOFT); arrow(W - 36.f, y + 17, 1, hot == NEXT + i ? INK : SOFT); put(kindName(panels::kind[i]), 154, y, W - 18 - 36 - 154.f, 34, 14, panels::kind[i] == panels::NONE ? SOFT : INK, 1); }
   for (int i = 0; i < 3; i++) { const float y = rowY(2 + i), w = i < 2 ? 124.f : 166.f; mark(2 + i); put(say_(4 + i), 18, y, 186, 34, 14, INK); const bool on = wait_ == i; fill(on ? TEAL : hot == KEY + i ? HOT : BOX, 208, y, w, 34, 6); wchar_t s[64]; keyName(panels::keysWanted[i], s, 64); put(on ? say_(7) : s, 210, y, w - 4, 34, on ? 12.5f : 14, on ? DARK : panels::keysWanted[i] ? INK : SOFT, 1, !on);
     if (i < 2) { fill(hot == OFF + i ? HOT : BOX, W - 18 - 34.f, y, 34, 34, 6); const float x = W - 18 - 17.f, m = y + 17; Pen p(hot == OFF + i ? INK : SOFT, 1.7f); g.DrawEllipse(&p, x - 6, m - 6, 12.f, 12.f); g.DrawLine(&p, x - 4.2f, m - 4.2f, x + 4.2f, m + 4.2f); } }
-  { wchar_t v[48]; put(say_(13), 18, 364, 90, 26, 12.5f, TEAL, 0, true); swprintf(v, 48, L"Current version %hs", VERSION); put(v, 108, 364, 180, 26, 12, SOFT, 2);
-    fill(hot == HOME ? HOT : BOX, W - 18 - 76.f, 364, 76, 26, 6); put(L"GitHub", W - 18 - 76.f, 364, 76, 26, 12, hot == HOME ? INK : SOFT, 1);
-    const float y = rowY(5); mark(5); put(say_(14), 18, y, 260, 34, 14, INK); fill(hot == NEWS ? HOT : BOX, W - 18 - 76.f, y, 76, 34, 6); put(say_(news::on ? 15 : 16), W - 18 - 76.f, y, 76, 34, 14, news::on ? INK : SOFT, 1, news::on != 0); }
+  { const float y = rowY(5); mark(5); if (hot == SCORE) fill(HOT, 10, y - 2, W - 20.f, 38, 8); put(say_(17), 18, y, 220, 34, 12.5f, TEAL, 0, true); int sum = 0, n = 0; for (int k = 0; k < 3; k++) if (const int v = score::percent(k); v >= 0) sum += v, n++; if (n) { wchar_t v[16]; swprintf(v, 16, L"%d %%", (sum + n / 2) / n); put(v, 238, y, 110, 34, 14, INK, 2); } arrow(W - 27.f, y + 17, 1, hot == SCORE ? INK : SOFT); }
+  { wchar_t v[48]; put(say_(13), 18, 408, 116, 26, 12.5f, TEAL, 0, true); swprintf(v, 48, L"%ls %hs", say_(21), VERSION); put(v, 138, 408, 150, 26, 12, SOFT, 2);
+    fill(hot == HOME ? HOT : BOX, W - 18 - 76.f, 408, 76, 26, 6); put(L"GitHub", W - 18 - 76.f, 408, 76, 26, 12, hot == HOME ? INK : SOFT, 1);
+    const float y = rowY(6); mark(6); put(say_(14), 18, y, 260, 34, 14, INK); fill(hot == NEWS ? HOT : BOX, W - 18 - 76.f, y, 76, 34, 6); put(say_(news::on ? 15 : 16), W - 18 - 76.f, y, 76, 34, 14, news::on ? INK : SOFT, 1, news::on != 0); }
   fill(hot == RESET ? HOT : BOX, 18, H - 38.f, 116, 26, 6); put(say_(8), 18, H - 38.f, 116, 26, 12, hot == RESET ? INK : SOFT, 1); const bool swapped = GetTickCount64() - swappedAt < 3500 && swappedAt; put(say_(wait_ >= 0 ? 10 : swapped ? 12 : 9), 138, H - 38.f, W - 138 - 14.f, 26, 11.f, swapped ? TEAL : SOFT, 2);
 }
 enum { TW = 236, TH = 58 };
@@ -59,16 +95,28 @@ static void drawNews(Graphics &g) {                                          // 
   g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.SetPixelOffsetMode(PixelOffsetModeHalf); g.ScaleTransform(K, K); GraphicsPath p; round_(p, 1, 1, TW - 2.f, TH - 2.f, 12); SolidBrush back(Color(236, 11, 14, 21)), teal(Color(255, 28, 196, 166)), ink(Color(255, 226, 234, 246)); Pen line(Color(255, 40, 47, 62), 1.2f); g.FillPath(&back, &p); g.DrawPath(&line, &p); GraphicsPath q; round_(q, 16, 14, 4, 30, 2); g.FillPath(&teal, &q);
   FontFamily s(L"Segoe UI"), a(L"Arial"); const FontFamily *f = s.IsAvailable() ? &s : &a; Font big(f, 13.5f, FontStyleBold, UnitPixel), low(f, 12, FontStyleRegular, UnitPixel); g.DrawString(L"Realistic Scania Smart Dash", -1, &big, PointF(28, 9), &ink); g.DrawString(L"A new update is available", -1, &low, PointF(28, 30), &teal);
 }
-static void show(bool note_ = false) {                                       // the picture to the screen
-  const HWND wnd = note_ ? toast : ui::wnd; if (!wnd) return; const int w = (int)((note_ ? TW : W) * K + .5f), h = (int)((note_ ? TH : H) * K + .5f); HDC sc = GetDC(nullptr), dc = CreateCompatibleDC(sc); BITMAPINFO bi = {}; bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB}; void *px = nullptr; HBITMAP bm = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &px, nullptr, 0);
-  if (bm && px) { memset(px, 0, (size_t)w * h * 4); { Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE *)px); Graphics g(&b); if (note_) drawNews(g); else draw(g); g.Flush(FlushIntentionSync); } HGDIOBJ old = SelectObject(dc, bm); SIZE s = {w, h}; POINT z = {}; BLENDFUNCTION f = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA}; UpdateLayeredWindow(wnd, sc, nullptr, &s, dc, &z, 0, &f, ULW_ALPHA); SelectObject(dc, old); }
+// The pointer in our window is drawn by us: in some games the one of Windows is not to be seen there, only the game's own, that lies under this window
+static POINT mouse_; static bool over; static std::vector<unsigned char> base; static int baseW, baseH;
+static void show(bool note_ = false, bool again = false) {          // the picture to the screen; again: only the pointer has moved
+  const HWND wnd = note_ ? toast : ui::wnd; if (!wnd) return; const int w = (int)((note_ ? TW : W) * K + .5f), h = (int)((note_ ? TH : H) * K + .5f); HDC sc = GetDC(nullptr), dc = CreateCompatibleDC(sc); BITMAPINFO bi = {}; bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB}; void *px = nullptr; HBITMAP bm = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &px, nullptr, 0); const size_t size = (size_t)w * h * 4;
+  if (bm && px) { if (again && !note_ && baseW == w && baseH == h && base.size() == size) memcpy(px, base.data(), size); else { memset(px, 0, size); { Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE *)px); Graphics g(&b); if (note_) drawNews(g); else draw(g); g.Flush(FlushIntentionSync); } if (!note_) base.assign((unsigned char *)px, (unsigned char *)px + size), baseW = w, baseH = h; }
+    if (!note_ && over) { Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE *)px); Graphics g(&b); g.SetSmoothingMode(SmoothingModeAntiAlias); g.TranslateTransform((float)mouse_.x, (float)mouse_.y); const float z = K < 1 ? 1 : K; g.ScaleTransform(z, z); PointF a[] = {{.5f, .5f}, {.5f, 16.9f}, {4.2f, 13.3f}, {6.7f, 19.1f}, {9.3f, 18}, {6.8f, 12.3f}, {12, 12}}; SolidBrush in(Color(255, 255, 255, 255)); Pen out(Color(255, 0, 0, 0), 1.1f); g.FillPolygon(&in, a, 7); g.DrawPolygon(&out, a, 7); g.Flush(FlushIntentionSync); }
+    HGDIOBJ old = SelectObject(dc, bm); SIZE s = {w, h}; POINT z = {}; BLENDFUNCTION f = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA}; UpdateLayeredWindow(wnd, sc, nullptr, &s, dc, &z, 0, &f, ULW_ALPHA); SelectObject(dc, old); }
   if (bm) DeleteObject(bm); DeleteDC(dc); ReleaseDC(nullptr, sc);
 }
-static int at(LPARAM l) { const float x = (short)LOWORD(l) / K, y = (short)HIWORD(l) / K; Spot s[16]; const int n = spots(s); for (int i = 0; i < n; i++) if (x >= s[i].x && x < s[i].x + s[i].w && y >= s[i].y && y < s[i].y + s[i].h) return s[i].id; return -1; }
+static void moved(LPARAM l, bool screen) { POINT p = {(short)LOWORD(l), (short)HIWORD(l)}; if (screen) ScreenToClient(wnd, &p); const bool same = over && p.x == mouse_.x && p.y == mouse_.y; mouse_ = p; over = true; if (!same) show(false, true); }
+static int at(LPARAM l) { if (sliding()) return -1; const float x = (short)LOWORD(l) / K, y = (short)HIWORD(l) / K; Spot s[16]; const int n = spots(s); for (int i = 0; i < n; i++) if (x >= s[i].x && x < s[i].x + s[i].w && y >= s[i].y && y < s[i].y + s[i].h) return s[i].id; return -1; }
+static void turnTo(int p) { page = p; slideAt = GetTickCount64(); hot = pressed = wait_ = -1; askedAt = 0; if (wnd) SetTimer(wnd, 2, 12, nullptr); }
+static const char *language() {          // that of Windows, "ko-KR", written as the game does: "ko_kr"
+  static char o[24]; wchar_t n[LOCALE_NAME_MAX_LENGTH] = L""; if (!GetUserDefaultLocaleName(n, LOCALE_NAME_MAX_LENGTH)) return "en"; int k = 0; for (; k < 23 && n[k]; k++) o[k] = n[k] == L'-' ? '_' : n[k] >= L'A' && n[k] <= L'Z' ? (char)(n[k] + 32) : (char)n[k]; o[k] = 0;
+  if (!strncmp(o, "zh_hk", 5) || !strncmp(o, "zh_mo", 5) || !strncmp(o, "zh_hant", 7)) return "zh_tw"; return o;
+}
 static void close_() { if (!open_) return; step = 4; hold::close(false); open_ = 0; wait_ = -1; closedAt = GetTickCount64(); if (gameWnd && IsWindow(gameWnd)) SetForegroundWindow(gameWnd); ShowWindow(shade, SW_HIDE); ShowWindow(wnd, SW_HIDE); }          // the game first, then away: otherwise Windows may bring another program to the front
 static void setKey(int i, int k) { int *w = panels::keysWanted; if (k) for (int j = 0; j < 3; j++) if (j != i && w[j] == k) { if (j == 2 && !w[i]) { wait_ = -1; return; } w[j] = w[i]; swappedAt = GetTickCount64(); } w[i] = k; wait_ = -1; takenAt = GetTickCount64(); panels::remember(true); }          // a key that is in use changes places; the one for this window can not be lost
 static void click(int id) {
   if (id == CLOSE) { close_(); return; } if (id >= PREV && id < PREV + 2) panels::choose(id - PREV, -1); if (id >= NEXT && id < NEXT + 2) panels::choose(id - NEXT, 1); if (id >= KEY && id < KEY + 3) { wait_ = wait_ == id - KEY ? -1 : id - KEY; swappedAt = 0; } if (id >= OFF && id < OFF + 2) setKey(id - OFF, 0);
+  if (id == SCORE) { turnTo(1); return; } if (id == TURN) { turnTo(0); return; }
+  if (id == WIPE) { if (!seated()) askedAt = 0; else if (wiping() == 1) score::wipe = 1, askedAt = 0, wipedAt = GetTickCount64(); else askedAt = GetTickCount64(), wipedAt = 0; } else askedAt = 0;
   if (id == NEWS) { news::on = !news::on; panels::remember(true); if (news::on) news::tidy(), news::start(); } if (id == HOME) news::open();
   if (id == RESET) { wait_ = -1; swappedAt = 0; memcpy(panels::keysWanted, panels::USUAL, sizeof panels::USUAL); panels::remember(true); }
 }
@@ -100,22 +148,23 @@ static void tellNews(bool here, HWND f) {
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   if (wnd && h != wnd) return DefWindowProcW(h, m, w, l);          // a window of a thread that has been given up
   switch (m) {
-  case WM_NCHITTEST: { POINT p = {(short)LOWORD(l), (short)HIWORD(l)}; ScreenToClient(h, &p); return p.y < 44 * K && p.x < (W - 50) * K ? HTCAPTION : HTCLIENT; }
-  case WM_SETCURSOR: SetCursor(LoadCursorW(nullptr, (LPCWSTR)(LOWORD(l) == HTCLIENT && hot >= 0 ? IDC_HAND : IDC_ARROW))); return TRUE;
-  case WM_MOUSEMOVE: { const int was = hot; hot = at(l); if (picked >= 0) picked = -1, show(); if (hot != was) show(); TRACKMOUSEEVENT t = {sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); return 0; }
-  case WM_MOUSELEAVE: case WM_NCMOUSEMOVE: if (hot >= 0) hot = -1, show(); return 0;
+  case WM_NCHITTEST: { POINT p = {(short)LOWORD(l), (short)HIWORD(l)}; ScreenToClient(h, &p); return p.y < 44 * K && p.x < (W - 50) * K && !(page && p.x < 180 * K) ? HTCAPTION : HTCLIENT; }
+  case WM_SETCURSOR: SetCursor(nullptr); return TRUE;          // ours is drawn
+  case WM_MOUSEMOVE: { const int was = hot; hot = at(l); const bool full = hot != was || picked >= 0; picked = -1; mouse_ = {(short)LOWORD(l), (short)HIWORD(l)}; const bool in = over; over = true; if (full) show(); else show(false, true); if (!in || full) { TRACKMOUSEEVENT t = {sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); } return 0; }
+  case WM_NCMOUSEMOVE: { const bool full = hot >= 0; hot = -1; if (full) show(); moved(l, true); TRACKMOUSEEVENT t = {sizeof t, TME_LEAVE | TME_NONCLIENT, h, 0}; TrackMouseEvent(&t); return 0; }
+  case WM_MOUSELEAVE: case WM_NCMOUSELEAVE: { POINT p; GetCursorPos(&p); RECT q; GetWindowRect(h, &q); if (PtInRect(&q, p)) return 0; hot = -1; over = false; show(); return 0; }          // from the title into the page it has not left
   case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: pressed = at(l); if (wait_ >= 0 && pressed != KEY + wait_) wait_ = -1, show(); return 0;
   case WM_LBUTTONUP: if (const int id = at(l); id >= 0 && id == pressed) click(id); pressed = -1; if (open_) show(); return 0;
   case WM_XBUTTONUP: case WM_MBUTTONUP: if (wait_ >= 0) { setKey(wait_, (m == WM_MBUTTONUP ? 4 : HIWORD(w) == 1 ? 5 : 6) | (panels::isDown(0x11) ? panels::CTRL : 0) | (panels::isDown(0x12) ? panels::ALT : 0) | (panels::isDown(0x10) ? panels::SHIFT : 0)); show(); } return TRUE;
   case WM_KEYDOWN: case WM_SYSKEYDOWN: { const int v = (int)w; if (v == 0x10 || v == 0x11 || v == 0x12 || v == 0x5b || v == 0x5c || (l & 0x40000000)) return 0; const int k = v | (GetKeyState(0x11) < 0 ? panels::CTRL : 0) | (GetKeyState(0x12) < 0 ? panels::ALT : 0) | (GetKeyState(0x10) < 0 ? panels::SHIFT : 0);
     if (wait_ >= 0) { if (v == VK_ESCAPE) wait_ = -1; else if (v != 0xe5 && v != 0x15 && v != 0x19) setKey(wait_, k); show(); return 0; }          // not the keys that switch the writing (Korean, Chinese)
     const bool own = k == panels::keysWanted[2] || k == panels::USUAL[2]; if (own && GetTickCount64() - openedAt < 400) return 0;          // the press that has opened it
-    if (own) { close_(); return 0; } if (v == VK_ESCAPE) return 0;          // like the windows of other plugins: only its key and the cross close it
-    if (v == VK_DOWN) picked = picked < 0 ? 0 : (picked + 1) % ROWS; else if (v == VK_UP) picked = picked <= 0 ? ROWS - 1 : picked - 1; else if ((v == VK_LEFT || v == VK_RIGHT) && picked >= 0 && picked < 2) panels::choose(picked, v == VK_LEFT ? -1 : 1); else if ((v == VK_LEFT || v == VK_RIGHT) && picked == 5) click(NEWS); else if ((v == VK_RETURN || v == VK_SPACE) && picked >= 0) { if (picked < 2) panels::choose(picked, 1); else click(picked == 5 ? (int)NEWS : KEY + picked - 2); } else if (v == VK_DELETE && picked > 1 && picked < 4) setKey(picked - 2, 0); show(); return 0; }
+    if (own) { close_(); return 0; } if (page) { if (v == VK_ESCAPE || v == VK_LEFT || v == VK_BACK) turnTo(0); return 0; } if (v == VK_RIGHT && picked == 5) { turnTo(1); return 0; } if (v == VK_ESCAPE) return 0;          // like the windows of other plugins: only its key and the cross close it
+    if (v == VK_DOWN) picked = picked < 0 ? 0 : (picked + 1) % ROWS; else if (v == VK_UP) picked = picked <= 0 ? ROWS - 1 : picked - 1; else if ((v == VK_LEFT || v == VK_RIGHT) && picked >= 0 && picked < 2) panels::choose(picked, v == VK_LEFT ? -1 : 1); else if ((v == VK_LEFT || v == VK_RIGHT) && picked == 6) click(NEWS); else if ((v == VK_RETURN || v == VK_SPACE) && picked >= 0) { if (picked < 2) panels::choose(picked, 1); else click(picked == 6 ? (int)NEWS : picked == 5 ? (int)SCORE : KEY + picked - 2); } else if (v == VK_DELETE && picked > 1 && picked < 4) setKey(picked - 2, 0); show(); return 0; }
   case WM_SYSCHAR: case WM_SYSCOMMAND: if (m == WM_SYSCHAR || (w & 0xfff0) == SC_KEYMENU) return 0; break;
-  case WM_TIMER: { beat = GetTickCount64(); step = 1; { static bool was; const int *k = panels::keysWanted, u = panels::USUAL[2]; const bool d = panels::held(k[2]) || (k[0] != u && k[1] != u && panels::held(u));
+  case WM_TIMER: if (w == 2) { if (!sliding()) KillTimer(h, 2); if (open_) show(); return 0; } { beat = GetTickCount64(); step = 1; { static bool was; const int *k = panels::keysWanted, u = panels::USUAL[2]; const bool d = panels::held(k[2]) || (k[0] != u && k[1] != u && panels::held(u));
       if (d && !was && !open_ && !busy() && GetTickCount64() - closedAt > 400 && panels::looked()) SendMessageW(h, WM_APP, 0, 0); else if (d && !was && open_ && !behind && wait_ < 0 && !busy() && GetTickCount64() - openedAt > 400) close_(); was = d; }          // the key is looked at here and not with the frames of the game: they stand still in its menu. The usual key opens it as well, whatever has been chosen: nobody is to be locked out
-    static int seen[8]; int now[8] = {panels::kind[0], panels::kind[1], panels::keysWanted[0], panels::keysWanted[1], panels::keysWanted[2], swappedAt && GetTickCount64() - swappedAt < 3500, (int)news::found, (int)news::on}; if (open_ && memcmp(now, seen, sizeof now)) { memcpy(seen, now, sizeof now); show(); }
+    static int seen[14]; int now[14] = {(int)seated(), wiping(), score::count[0], score::count[1], score::count[2], words::now, panels::kind[0], panels::kind[1], panels::keysWanted[0], panels::keysWanted[1], panels::keysWanted[2], swappedAt && GetTickCount64() - swappedAt < 3500, (int)news::found, (int)news::on}; if (open_ && memcmp(now, seen, sizeof now)) { memcpy(seen, now, sizeof now); show(); }
     const UINT z = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
     DWORD id = 0; const HWND f = GetForegroundWindow(); if (f) GetWindowThreadProcessId(f, &id); const bool here = f && id == GetCurrentProcessId(); listen(here); tellNews(here, f);
     if (open_ && here && behind) behind = false, SetWindowPos(shade, HWND_TOPMOST, 0, 0, 0, 0, z | SWP_SHOWWINDOW), SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, z);                     // back at the game
@@ -126,7 +175,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       else if (!behind) { behind = true; if (wait_ >= 0) wait_ = -1, show(); if (!(GetWindowLongW(gameWnd, GWL_EXSTYLE) & WS_EX_TOPMOST)) { ShowWindow(shade, SW_HIDE); SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, z); SetWindowPos(h, GetAncestor(f, GA_ROOT), 0, 0, 0, 0, z); } } } return 0; }
   case WM_APP: {                                                               // open
     note("[LaneAssist] settings: opening"); step = 3; parked = behind = false; gameWnd = GetForegroundWindow(); RECT r = {0, 0, 1920, 1080}; if (gameWnd) GetWindowRect(gameWnd, &r); if (r.bottom - r.top < 480 || r.right - r.left < 640 || r.left < -20000) { MONITORINFO mi = {}; mi.cbSize = sizeof mi; if (GetMonitorInfoW(MonitorFromWindow(gameWnd, MONITOR_DEFAULTTOPRIMARY), &mi)) r = mi.rcMonitor; }          // some small window of another program is in front: the whole screen
-    K = (r.bottom - r.top) / 1080.f; K = K < .85f ? .85f : K > 3 ? 3 : K; hot = picked = wait_ = pressed = -1; swappedAt = 0; open_ = 1; openedAt = GetTickCount64();
+    K = (r.bottom - r.top) / 1080.f; K = K < .85f ? .85f : K > 3 ? 3 : K; hot = picked = wait_ = pressed = -1; swappedAt = askedAt = wipedAt = slideAt = 0; page = 0; over = false; words::choose(language()); face(); { static bool said; if (!said) { said = true; char l[200] = ""; for (int i = 0; i < (int)(sizeof words::ALL / sizeof *words::ALL); i++) if (fontOf(i)) strcat(l, " "), strcat(l, words::ALL[i].code); note("[LaneAssist] settings: Windows speaks %s, shown %s in %ls; this computer can write%s", language(), words::ALL[words::now].code, face(), l); } } open_ = 1; openedAt = GetTickCount64();
 SetWindowPos(shade, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_SHOWWINDOW); SetWindowPos(h, HWND_TOPMOST, r.left + (r.right - r.left) / 22, r.top + (r.bottom - r.top) / 9, (int)(W * K + .5f), (int)(H * K + .5f), SWP_SHOWWINDOW | (w ? SWP_NOMOVE : 0)); show(); ClipCursor(nullptr); for (int i = 0; i < 20 && ShowCursor(TRUE) < 0; i++); SetForegroundWindow(h); SetFocus(h); hold::close(true); tell(hold::ready ? "opened" : "opened, but the game's mouse and keys could not be held"); return 0; }
   case WM_APP + 1: close_(); return 0;
   case WM_APP + 2: if (!open_ && GetTickCount64() - closedAt > 400) SendMessageW(h, WM_APP, 0, 0); return 0;

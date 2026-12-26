@@ -128,7 +128,7 @@ static char *bigOf(unsigned char *o, float *width = nullptr) {
 // The axle page (198700406...): two pictures of the truck, alone and with a trailer, where the digit of ".../scania_2025/trck6.mat" is 0 when it is not
 // to be seen; a picture with the trailer and the lines (w0...w3); and the numbers, each with six characters before its last "</font>" that hold ">" and the number.
 // The vehicle ahead (198700420): v0 grey, v1 lit. The weights beside the pages (198700421...): the truck, the trailer's axles, everything, the load; 425... the way to go, its time, the range of the AdBlue, its time, that of the fuel; 430... the numbers of the scales.
-static const unsigned PAGE = 198700406, PAGE_END = 198700632; static const char TRUCK_[] = "<color value=FFFFFFFF><img src=/material/ui/dashboard/scania_2025/trck", NUM_[] = "<align vstyle=center hstyle="; static char truckDigit;
+static const unsigned PAGE = 198700406, PAGE_END = 198700644, UNIT = 198700633; static const char TRUCK_[] = "<color value=FFFFFFFF><img src=/material/ui/dashboard/scania_2025/trck", NUM_[] = "<align vstyle=center hstyle="; static char truckDigit;
 static char *pageText(char *t, int k) {                          // k: 0, 1 the truck, 2 the picture, 3... the numbers
   char s[256] = ""; size_t n = 0; for (; n < 256; n += 32) { if (!rd(t + n, s + n, 32)) return nullptr; if (memchr(s + n, 0, 32)) break; } if (n >= 256 && k < 34) return nullptr;
   if (k < 2) { const char *q = s + sizeof TRUCK_ - 1; return !memcmp(s, TRUCK_, sizeof TRUCK_ - 1) && *q >= '0' && *q <= '9' && !memcmp(q + 1, ".mat", 4) ? t + (q - s) : nullptr; }
@@ -178,7 +178,7 @@ static void search() {
   seenIds = ids; EnterCriticalSection(&lock); found = hit; memcpy(feedFound, fed, sizeof fed); memcpy(lampFound, lamps, sizeof lamps); LeaveCriticalSection(&lock);
 }
 static DWORD WINAPI work(void *) { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); while (!quit) { WaitForSingleObject(wake, INFINITE); if (!quit) search(); } return 0; }
-static unsigned char *findVar(const char *name) {              // a setting of the game: g_acc 0, 20, 30 or 40 m; g_adaptive_shift 0 off, up to 1.67 eco, up to 3 normal, above power
+static unsigned char *findVar(const char *name) {              // a setting of the game: g_acc 0, 20, 30 or 40 m; g_adaptive_shift 0 off, 1.66 power, 3 normal, 10 eco
   const size_t n = strlen(name) + 1;
   auto nt = (IMAGE_NT_HEADERS64 *)(mod + ((IMAGE_DOS_HEADER *)mod)->e_lfanew); auto s = IMAGE_FIRST_SECTION(nt);
   for (int i = 0; i < nt->FileHeader.NumberOfSections; i++, s++) if (!memcmp(s->Name, ".data\0", 6)) for (unsigned char *p = mod + s->VirtualAddress + 8, *e = p + s->Misc.VirtualSize - 0x140; p < e; p += 8) if (!memcmp(p, name, n)) { unsigned char *vt; memcpy(&vt, p - 8, 8); if (vt >= mod && vt < modEnd) return p - 8; }
@@ -188,11 +188,15 @@ static double varOf(unsigned char *c) {
   if (!c) return 0; unsigned char *n; for (int i = 0; i < 8 && (memcpy(&n, c + 0x120, 8), n); i++) c = n;
   return atof((const char *)c + (c[0xa1] ? 0x28 : 0xb1));
 }
+static const char *varText(unsigned char *c) { if (!c) return ""; unsigned char *n; for (int i = 0; i < 8 && (memcpy(&n, c + 0x120, 8), n); i++) c = n; return (const char *)c + (c[0xa1] ? 0x28 : 0xb1); }          // g_pounds has a word: kg, lb (with long tons), lb_short, lb_only
 static int accLevel() { const double v = varOf(acc); return v > 30.5 ? 3 : v > 20.5 ? 2 : v > 0.5 ? 1 : 0; }
-static int shiftMode() { const double v = varOf(shift); return v <= 0 ? 0 : v <= 1.6667 ? 1 : v <= 3 ? 2 : 3; }
+static int shiftMode() { const double v = varOf(shift); return v <= 0 ? 0 : v < 2.3 ? 3 : v < 6 ? 2 : 1; }
 #include "weigh.h"
+#include "height.h"
 #include "trip.h"
 #include "scale.h"
+#include "score.h"
+#include "driver.h"
 #include "panels.h"
 #include "window.h"
 static bool beacon, over; static float speed, roadLimit;      // km/h
@@ -201,12 +205,13 @@ static SCSAPI_VOID onLimit(const scs_string_t, const scs_u32_t, const scs_value_
 static SCSAPI_VOID onBeacon(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t) { beacon = v && v->value_bool.value; }
 static SCSAPI_VOID onCruise(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t) { cruise = v ? v->value_float.value : 0; }
 static SCSAPI_VOID onConfig(const scs_event_t, const void *const info, const scs_context_t) {
-  auto c = (const scs_telemetry_configuration_t *)info; weigh::config(c); panels::config(c); if (strcmp(c->id, SCS_TELEMETRY_CONFIG_truck)) return; bool s = false;
+  auto c = (const scs_telemetry_configuration_t *)info; weigh::config(c); height::config(c->id); panels::config(c); if (strcmp(c->id, SCS_TELEMETRY_CONFIG_truck)) return; bool s = false;
   for (auto a = c->attributes; a->name; a++) if (!strcmp(a->name, SCS_TELEMETRY_CONFIG_ATTRIBUTE_brand_id) && a->value.type == SCS_VALUE_TYPE_string) s = !strcmp(a->value.value_string.value, "scania");
   scania = s; tries = s ? 8 : 0; checkedAt = GetTickCount64() - 7000;
 }
 static SCSAPI_VOID onFrame(const scs_event_t, const void *const, const scs_context_t) {
-  panels::anchor = live.empty() ? nullptr : live[0]; const bool heavier = weigh::frame(speed), farther = trip::frame(speed), paler = scale::frame(speed), other = panels::frame(speed, scania && !live.empty()); const ULONGLONG t = GetTickCount64(); unsigned char *truck; memcpy(&truck, num + 2, 8);
+  score::frame(speed, roadLimit, cruise, panels::danger, panels::paused);
+  panels::anchor = live.empty() ? nullptr : live[0]; const bool heavier = weigh::frame(speed); height::frame(speed); const bool farther = trip::frame(speed), paler = scale::frame(speed), other = panels::frame(speed, scania && !live.empty()); const ULONGLONG t = GetTickCount64(); unsigned char *truck; memcpy(&truck, num + 2, 8);
   { static int side; static ULONGLONG since; if (*(volatile int *)(num + 11)) { *(volatile int *)(num + 11) = 0; side = 3, since = t; }          // the game's warning sounds now: both lines blink for two seconds. Not one side: past the middle of the marking the game counts from the next lane, and left becomes right
     if (side && t - since > 2100) side = 0; panels::leaving = side; panels::leftAt = since; }
   const unsigned char *warns = truck; if (truck) { laneOn = truck[0x24d] & 0x20; laneAt = t; memset(num + 2, 0, 8); } else if (t - laneAt > 1000) laneOn = false;
@@ -224,12 +229,13 @@ static SCSAPI_VOID onFrame(const scs_event_t, const void *const, const scs_conte
   over = roadLimit > 1 && speed > roadLimit + (over ? .3f : .5f);          // red as soon as the number shown is 1 above the limit (half a km/h rounds up); a little lower back, so that it does not flicker
   static bool helps; helps = varOf(lane) > 1.5 && num && speed >= *num - (helps ? 1 : 0);
   const int now = (cruise > .5f ? lv : 0) | (laneOn || helps ? 4 : 0) | (beacon ? 8 : 0) | shiftMode() << 4 | (over ? 64 : 0) | (t - aheadAt < 600 ? 128 : 0) | (panels::danger ? 256 : 0);
-  if (!live.empty() && (heavier || fresh) && weigh::shown.ready) { const bool l = weigh::shown.linked; int k; char *q; for (size_t i = 0; i < live.size(); i++) if (liveId[i] >= PAGE && liveId[i] < PAGE + 2 && (q = textOf(live[i], &k)) && (k == 10 || k == 11) && *q != '0') truckDigit = *q;
+  static float perWas = 1; const bool resized = weigh::per != perWas; perWas = weigh::per;
+  if (!live.empty() && (heavier || fresh || resized) && weigh::shown.ready) { const bool l = weigh::shown.linked; int k; char *q; for (size_t i = 0; i < live.size(); i++) if (liveId[i] >= PAGE && liveId[i] < PAGE + 2 && (q = textOf(live[i], &k)) && (k == 10 || k == 11) && *q != '0') truckDigit = *q;
     for (size_t i = 0; i < live.size(); i++) { auto o = live[i]; if (liveId[i] < PAGE || liveId[i] > PAGE + 18 || !(q = textOf(o, &k)) || k < 10 || k == 24 || k > 28) continue; char f[8]; int n = 1; if (k < 12) f[0] = (k == 11) == l && truckDigit ? truckDigit : '0'; else if (k == 12) { q++; f[0] = ((truckDigit ? truckDigit == '6' : weigh::shown.axles < 2) ? '0' : !truckDigit && weigh::shown.axles > 2 ? '4' : '2') + l; } else { weigh::field(!truckDigit && weigh::shown.axles < 2 && (k == 16 || k == 20) ? -1 : weigh::slot(k - 13), f); n = 6; }
       if (write(q, f, n)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } } }
   if (farther || fresh) for (size_t i = 0; i < live.size(); i++) { if (liveId[i] < PAGE + 19 || liveId[i] > PAGE + 23) continue; auto o = live[i]; int k; char *q = textOf(o, &k); if (q && k > 28 && k < 34 && write(q, trip::now[k - 29], 6)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } }
   if (paler || fresh) for (size_t i = 0; i < live.size(); i++) { if (liveId[i] < PAGE + 24 || liveId[i] > PAGE + 33) continue; auto o = live[i]; int k; char *q = textOf(o, &k); if (q && k > 33 && k < 44 && write(q, scale::now[k - 34], 2)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } }
-  if ((other || fresh) && !live.empty()) { for (size_t i = 0; i < live.size(); i++) { auto o = live[i]; const unsigned id = liveId[i]; if (id < PAGE + 34 || id > PAGE_END || !(fresh || panels::due(id - PAGE - 34))) continue; int k; char *q = textOf(o, &k); if (q && k > 43 && panels::write(q, k - 44)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } } panels::done = panels::want; }
+  if ((other || fresh) && !live.empty()) { for (size_t i = 0; i < live.size(); i++) { auto o = live[i]; const unsigned id = liveId[i]; if (id == UNIT) { char *q = textOf(o); if (q && panels::only(q)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } continue; } if (id < PAGE + 34 || id > PAGE_END || !(fresh || panels::due(id - PAGE - 34))) continue; int k; char *q = textOf(o, &k); if (q && k > 43 && panels::write(q, k - 44)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } } panels::done = panels::want; }
   if (live.empty() || (now == shown && !fresh)) return; shown = now; const char road[] = {char(now & 4 ? 'b' : 'a'), char('0' + (now & 3))}, light[] = {'l', char(now & 8 ? '1' : '0')}, gear[] = {'m', char('0' + (now >> 4 & 3))}, car[] = {'v', char(now & 256 ? '2' : now & 128 ? '1' : '0')};
   for (size_t i = 0; i < live.size(); i++) { if (liveId[i] >= PAGE && liveId[i] <= PAGE_END && liveId[i] != PAGE + 14) continue; auto o = live[i]; int k; char *q = textOf(o, &k); if (!q || (k >= 10 && k != 24)) continue;
     if (k == 6) { if (q != bigAt) { bigAt = q; memcpy(bigWas, memcmp(q, RED8, 8) ? q : "FFFFFFFF", 8); } if (write(q, over ? RED8 : bigWas, 8)) { void **vt; memcpy(&vt, o, 8); ((unsigned long long (*)(void *, int))vt[31])(o, 4); } continue; }
@@ -245,9 +251,10 @@ static void dashStart(unsigned char *m, const scs_telemetry_init_params_v100_t *
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_speed, SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_none, onSpeed, nullptr);
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_navigation_speed_limit, SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_no_value, onLimit, nullptr);
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_light_beacon, SCS_U32_NIL, SCS_VALUE_TYPE_bool, SCS_TELEMETRY_CHANNEL_FLAG_none, onBeacon, nullptr);
-  weigh::start(p); trip::start(p); scale::start(p); panels::start(p); ui::self_ = self; hold::install(); ui::start(); news::start();
+  weigh::start(p); height::start(); trip::start(p); scale::start(p); score::start(p); panels::start(p); ui::self_ = self; hold::install(); ui::start(); news::start();
 }
-static void dashStop() { ui::stop(); if (!worker) return; quit = 1; SetEvent(wake); WaitForSingleObject(worker, 4000); CloseHandle(worker); CloseHandle(wake); worker = wake = nullptr; for (auto o : live) { int k; char *q = textOf(o, &k); if (q && k == 6 && q == bigAt) write(q, bigWas, 8); } bigAt = nullptr; live.clear(); }
+static void dashStop() {
+  ui::stop(); if (!worker) return; quit = 1; SetEvent(wake); WaitForSingleObject(worker, 4000); CloseHandle(worker); CloseHandle(wake); worker = wake = nullptr; for (auto o : live) { int k; char *q = textOf(o, &k); if (q && k == 6 && q == bigAt) write(q, bigWas, 8); } bigAt = nullptr; live.clear(); }
 extern "C" __declspec(dllexport) SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_init_params_t *const params) {
   if (version != SCS_TELEMETRY_VERSION_1_00 && version != SCS_TELEMETRY_VERSION_1_01) return SCS_RESULT_unsupported;
   auto p = (const scs_telemetry_init_params_v100_t *)params; gLog = p->common.log; readSettings(); auto m = (unsigned char *)GetModuleHandleW(nullptr);
