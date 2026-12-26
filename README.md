@@ -32,6 +32,7 @@ All keys can be changed in the settings window.
 - Single player only.
 - It works in the memory of the running game and changes no game files. After a game update some parts may stop until the plugin is updated.
 - While the game is in front it listens for its own keys, and while the settings window is open it keeps the mouse and keyboard from the game.
+- When the game starts it asks GitHub once for the number of the newest version. If there is a newer one, a small note stays on the first screen until you start to load your game. Nothing is downloaded by itself. You can turn this off in the settings (**Tell me about new versions**), and then it does not go online at all.
 - Your choices are saved in `%LOCALAPPDATA%\LaneAssist_panels.txt`.
 - If something does not work, look for lines with `[LaneAssist]` in `Documents\Euro Truck Simulator 2\game.log.txt`.
 
@@ -40,7 +41,7 @@ All keys can be changed in the settings window.
 You need Zig (or another C++17 compiler for Windows) and the headers of the SCS Telemetry SDK.
 
 ```
-zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s -o RealisticScaniaSmartDash.dll source/LaneAssist.cpp -lgdiplus -lgdi32 -luser32
+zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s -o RealisticScaniaSmartDash.dll source/LaneAssist.cpp -lgdiplus -lgdi32 -luser32 -lwinhttp -lshell32 -lole32
 ```
 
 ---
@@ -77,5 +78,6 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 - 싱글플레이 전용입니다.
 - 실행 중인 게임의 메모리에서 작동하며 게임 파일은 바꾸지 않습니다. 게임이 업데이트되면 플러그인을 새로 낼 때까지 일부 기능이 멈출 수 있습니다.
 - 게임이 앞에 있는 동안 자기 키를 기다립니다. 설정창이 열려 있는 동안에는 마우스와 키보드 입력이 게임으로 가지 않습니다.
+- 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창의 **Tell me about new versions**를 Off로 바꾸면 인터넷에 접속하지 않습니다.
 - 설정은 `%LOCALAPPDATA%\LaneAssist_panels.txt`에 저장됩니다.
 - 문제가 있으면 `Documents\Euro Truck Simulator 2\game.log.txt`에서 `[LaneAssist]`가 들어간 줄을 확인하세요.

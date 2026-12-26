@@ -9,6 +9,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <vector>
+#include "news.h"
 #include "scssdk_telemetry.h"
 #include "eurotrucks2/scssdk_eut2.h"
 #include "eurotrucks2/scssdk_telemetry_eut2.h"
@@ -93,7 +94,7 @@ static bool attach(unsigned char *mod, float limit) {
   }
   if (b != 1) say(SCS_LOG_TYPE_warning, "[LaneAssist] the dashboard light keeps its 55 km/h");
   if (spots.empty()) { VirtualFree(num, 0, MEM_RELEASE); num = nullptr; say(SCS_LOG_TYPE_warning, "[LaneAssist] could not be switched, nothing changed"); return false; }
-  say(SCS_LOG_TYPE_message, "[LaneAssist] 3.43 ready: lane keeping from %.0f km/h", limit); return true;
+  say(SCS_LOG_TYPE_message, "[LaneAssist] " VERSION " ready: lane keeping from %.0f km/h", limit); return true;
 }
 static void detach() { for (auto &s : spots) put(s.at, s.old, s.n); spots.clear(); }   // the page stays: it is 4 KB and never in the way
 
@@ -244,7 +245,7 @@ static void dashStart(unsigned char *m, const scs_telemetry_init_params_v100_t *
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_speed, SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_none, onSpeed, nullptr);
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_navigation_speed_limit, SCS_U32_NIL, SCS_VALUE_TYPE_float, SCS_TELEMETRY_CHANNEL_FLAG_no_value, onLimit, nullptr);
   p->register_for_channel(SCS_TELEMETRY_TRUCK_CHANNEL_light_beacon, SCS_U32_NIL, SCS_VALUE_TYPE_bool, SCS_TELEMETRY_CHANNEL_FLAG_none, onBeacon, nullptr);
-  weigh::start(p); trip::start(p); scale::start(p); panels::start(p); ui::self_ = self; hold::install(); ui::start();
+  weigh::start(p); trip::start(p); scale::start(p); panels::start(p); ui::self_ = self; hold::install(); ui::start(); news::start();
 }
 static void dashStop() { ui::stop(); if (!worker) return; quit = 1; SetEvent(wake); WaitForSingleObject(worker, 4000); CloseHandle(worker); CloseHandle(wake); worker = wake = nullptr; for (auto o : live) { int k; char *q = textOf(o, &k); if (q && k == 6 && q == bigAt) write(q, bigWas, 8); } bigAt = nullptr; live.clear(); }
 extern "C" __declspec(dllexport) SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_init_params_t *const params) {

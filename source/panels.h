@@ -5,7 +5,7 @@ enum { SIDE = 60, NUM = 20, BAR = 50, COMMON = 120, COUNT = 193 }; enum { FUEL, 
 enum { P_FUEL, P_USE, P_ROAD, P_STAND, P_WEIGHTS, P_AIR, P_ENGINE, P_WAY, P_BED, P_STOP, P_EITHER, P_PERKM, P_HOUR, P_TRIP };          // the pictures; a number and a bar are to be seen with one of these
 static const signed char NUM_OF[30] = {P_FUEL, P_FUEL, P_FUEL, P_FUEL, P_FUEL, P_FUEL, P_USE, P_PERKM, P_HOUR, P_WEIGHTS, P_WEIGHTS, P_WEIGHTS, P_WEIGHTS, P_ENGINE, P_ENGINE, P_ENGINE, P_WAY, P_WAY, P_BED, P_STOP, P_TRIP, P_TRIP, P_TRIP}, BAR_OF[10] = {P_FUEL, P_FUEL, P_USE, P_AIR, P_ENGINE, P_ENGINE};
 struct Side { char num[30][6]; short bar[10]; unsigned seen; }; struct Want { Side s[2]; char gap[6], rear[4][6], count[6], two[3][6]; unsigned long long rows; short ahead, tab, lift, behind, lamps, alert, leave, wait, pulled, low, danger; };
-static Want want, done; static int kind[2] = {FUEL, WEIGHTS}, (&keys)[3] = keysWanted; static bool down[3], paused, chosen; static int standby; static bool danger; static int leaving; static ULONGLONG leftAt; static ULONGLONG at; static unsigned char *fatigue, *mandatory;
+static Want want, done; static int kind[2] = {FUEL, WEIGHTS}, (&keys)[3] = keysWanted; static bool down[3], paused, begun, chosen; static int standby; static bool danger; static int leaving; static ULONGLONG leftAt; static ULONGLONG at; static unsigned char *fatigue, *mandatory;
 static float gap; static int gapNow; static ULONGLONG gapAt; static float tankF, tankB, air, oil, water, volt; static int rest, stop; static bool restKnown, stopKnown;
 // what moves all the time moves softly: thirty times a second towards where it should be, the figures five times
 static float mapScale = 1;                                                    // seconds and metres of the game's world for one of ours (19 on the open road, less in towns): the tank empties with the world's distance
@@ -30,7 +30,8 @@ static bool waterKnown; static SCSAPI_VOID onWater(const scs_string_t, const scs
 static ULONGLONG startedAt; static SCSAPI_VOID warns(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t c) { *(bool *)c = v && v->value_bool.value; }
 static SCSAPI_VOID onBlue(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t) { lowBlue = v && v->value_bool.value; }
 static SCSAPI_VOID scaled(const scs_string_t, const scs_u32_t, const scs_value_t *const v, const scs_context_t) { const float s = v ? v->value_float.value : 1; mapScale = s >= .5f && s < 100 ? s : 1; }
-static SCSAPI_VOID onPause(const scs_event_t e, const void *const, const scs_context_t) { paused = e == SCS_TELEMETRY_EVENT_paused; }
+static SCSAPI_VOID onPause(const scs_event_t e, const void *const, const scs_context_t) { paused = e == SCS_TELEMETRY_EVENT_paused; if (!paused) begun = true; }
+static bool driving() { return begun && !paused; }
 // A key as it is written in LaneAssist.txt: "[", "K", "F9", "Num1", "Ctrl+K", "none" or a number of Windows. The key itself, with 0x100 for Ctrl, 0x200 for Alt, 0x400 for Shift; 0 no key, -1 not understood
 enum { CTRL = 0x100, ALT = 0x200, SHIFT = 0x400 };
 static int keyOf(const char *t) {
@@ -51,8 +52,8 @@ static bool held(int k) { return k > 0 && isDown(k & 255) && ((k & CTRL) != 0) =
 static bool place(wchar_t *p) { const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", p, MAX_PATH - 30); if (!n || n > MAX_PATH - 30) return false; wcscat(p, L"\\LaneAssist_panels.txt"); return true; }
 static void remember(bool save) {                                          // what stands on both sides, and the keys that were chosen in the game (they count more than those of LaneAssist.txt)
   wchar_t p[MAX_PATH]; if (!place(p)) return; FILE *f = _wfopen(p, save ? L"w" : L"r"); if (!f) return; const int *w = keysWanted;
-  if (save) fprintf(f, "sides %d %d\nkeys %d %d %d\n", kind[0], kind[1], w[0], w[1], w[2]);
-  else { char l[100]; while (fgets(l, sizeof l, f)) { int a, b, c; if (sscanf(l, " sides %d %d", &a, &b) == 2 && a >= 0 && a < KINDS && b >= 0 && b < KINDS && (a != b || a == NONE)) kind[0] = a, kind[1] = b; const auto good = [](int k) { return k >= 0 && k < 0x800 && (!k || ((k & 255) > 2 && (k & 255) < 255)); }; if (sscanf(l, " keys %d %d %d", &a, &b, &c) == 3 && good(a) && good(b) && good(c) && c) keysWanted[0] = a, keysWanted[1] = b, keysWanted[2] = c == 0x1dc ? USUAL[2] : c; } }
+  if (save) fprintf(f, "sides %d %d\nkeys %d %d %d\nnews %d\n", kind[0], kind[1], w[0], w[1], w[2], (int)news::on);
+  else { char l[100]; while (fgets(l, sizeof l, f)) { int a, b, c; if (sscanf(l, " news %d", &a) == 1) news::on = a != 0; if (sscanf(l, " sides %d %d", &a, &b) == 2 && a >= 0 && a < KINDS && b >= 0 && b < KINDS && (a != b || a == NONE)) kind[0] = a, kind[1] = b; const auto good = [](int k) { return k >= 0 && k < 0x800 && (!k || ((k & 255) > 2 && (k & 255) < 255)); }; if (sscanf(l, " keys %d %d %d", &a, &b, &c) == 3 && good(a) && good(b) && good(c) && c) keysWanted[0] = a, keysWanted[1] = b, keysWanted[2] = c == 0x1dc ? USUAL[2] : c; } }
   fclose(f);
 }
 static bool looked() { DWORD id = 0; const HWND w = GetForegroundWindow(); if (w) GetWindowThreadProcessId(w, &id); return id == GetCurrentProcessId(); }
