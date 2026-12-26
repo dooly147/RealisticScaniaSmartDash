@@ -2,7 +2,7 @@
 
 [한국어](#한국어)
 
-The plugin for the Euro Truck Simulator 2 mod **Realistic Scania Smart Dash**. It gives the dashboard what the game does not show by itself: the adaptive cruise distance, the vehicle ahead, lane keeping, axle weights and the windows on both sides.
+The plugin for the Euro Truck Simulator 2 mod **Realistic Scania Smart Dash**. It gives the dashboard what the game does not show by itself: the adaptive cruise distance, the vehicle ahead, lane keeping, axle weights, the height of the suspension, a driving score and the windows on both sides.
 
 You need both: the mod from the Steam Workshop and this plugin.
 
@@ -26,6 +26,29 @@ To remove it, close the game and delete the file.
 
 All keys can be changed in the settings window.
 
+## Driving score
+
+Choose **Driving score** for the left or right window. Each time you get up to five stars; the per cent are the average of the last 20 and stay when you quit the game.
+
+| Sign | What gives a high score |
+| --- | --- |
+| Hill driving | The foot is off the accelerator before a clear downhill, and the truck rolls down |
+| Brake use | Braking gently; slowing down with the retarder first gives a little extra |
+| Anticipation | Rolling for a while before the foot brake is used |
+
+Nothing is rated while cruise control is on, and gentle slopes that you can hardly see do not count as hills.
+
+## Settings window
+
+`Shift + F10` opens it. There you can:
+
+- choose what the left and right windows show;
+- change the keys;
+- click **Driving score** to read what each sign means and to reset the score (only from the driver's seat);
+- turn the note about new versions on or off.
+
+It uses the language of your Windows (16 languages).
+
 ## Good to know
 
 - It may not work with other Scania mods or dashboard mods. Just try it.
@@ -48,7 +71,7 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 # 한국어
 
-유로 트럭 시뮬레이터 2 모드 **Realistic Scania Smart Dash**의 플러그인입니다. 게임이 원래 보여 주지 않는 것을 계기판에 보여 줍니다: 어댑티브 크루즈의 차간 거리, 앞차, 차선 유지, 축별 무게, 양쪽 창.
+유로 트럭 시뮬레이터 2 모드 **Realistic Scania Smart Dash**의 플러그인입니다. 게임이 원래 보여 주지 않는 것을 계기판에 보여 줍니다: 어댑티브 크루즈의 차간 거리, 앞차, 차선 유지, 축별 무게, 서스펜션 높이, 주행 점수, 양쪽 창.
 
 스팀 창작마당의 모드와 이 플러그인이 둘 다 필요합니다.
 
@@ -72,12 +95,35 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 모든 키는 설정창에서 바꿀 수 있습니다.
 
+## 주행 점수
+
+왼쪽이나 오른쪽 창에서 **주행 점수**를 고르면 나옵니다. 그때그때 별을 다섯 개까지 받습니다. %는 최근 20번의 평균이고, 게임을 꺼도 남습니다.
+
+| 그림 | 점수가 높은 경우 |
+| --- | --- |
+| 언덕 운전 | 확실한 내리막 전에 액셀에서 발을 떼고 굴러 내려갈 때 |
+| 브레이크 사용 | 부드럽게 밟을 때. 리타더로 먼저 속도를 줄이면 조금 더 받습니다 |
+| 예측 운전 | 풋브레이크를 밟기 전에 액셀을 떼고 오래 굴러갈 때 |
+
+크루즈를 쓰는 동안에는 채점하지 않습니다. 눈으로 구분하기 어려운 완만한 길도 언덕으로 세지 않습니다.
+
+## 설정창
+
+`Shift + F10`으로 엽니다. 설정창에서는 다음을 할 수 있습니다.
+
+- 왼쪽 창과 오른쪽 창에 띄울 내용 고르기
+- 키 바꾸기
+- **주행 점수**를 눌러 그림마다 무슨 뜻인지 보고, 점수 초기화하기 (초기화는 운전석에서만)
+- 새 버전 알림 켜기와 끄기
+
+윈도우 언어에 맞춰 나옵니다. (16개 언어)
+
 ## 알아 두세요
 
 - 다른 스카니아 모드나 계기판 모드와 함께 쓰면 안 될 수 있습니다. 직접 시험해 보세요.
 - 싱글플레이 전용입니다.
 - 실행 중인 게임의 메모리에서 작동하며 게임 파일은 바꾸지 않습니다. 게임이 업데이트되면 플러그인을 새로 낼 때까지 일부 기능이 멈출 수 있습니다.
 - 게임이 앞에 있는 동안 자기 키를 기다립니다. 설정창이 열려 있는 동안에는 마우스와 키보드 입력이 게임으로 가지 않습니다.
-- 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창의 **Tell me about new versions**를 Off로 바꾸면 인터넷에 접속하지 않습니다.
+- 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창에서 새 버전 알림을 끄면 인터넷에 접속하지 않습니다.
 - 설정은 `%LOCALAPPDATA%\LaneAssist_panels.txt`에 저장됩니다.
 - 문제가 있으면 `Documents\Euro Truck Simulator 2\game.log.txt`에서 `[LaneAssist]`가 들어간 줄을 확인하세요.
