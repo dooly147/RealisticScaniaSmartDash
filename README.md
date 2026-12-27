@@ -1,8 +1,6 @@
 # Realistic Scania Smart Dash (plugin) &emsp; [DOWNLOAD ➜](https://github.com/dooly147/RealisticScaniaSmartDash/releases/latest/download/RealisticScaniaSmartDash.dll)
 
-> **Note:** The Steam Workshop page is temporarily hidden while Steam runs its automatic content check on v1.4. It should be back soon. Until then, this plugin also works with mod v1.3.1; the new window and sizes need v1.4.
->
-> **안내:** 스팀이 모드 v1.4를 자동으로 검사하는 중이라 창작마당 페이지가 잠시 숨겨져 있습니다. 곧 다시 열릴 예정입니다. 그때까지는 이 플러그인을 모드 v1.3.1과 같이 쓰셔도 됩니다. 새 창과 크기 선택은 v1.4부터 됩니다.
+
 
 
 [한국어 설명](#한국어)
