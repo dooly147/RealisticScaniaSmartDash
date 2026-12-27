@@ -3,7 +3,7 @@
 #include <winhttp.h>
 #include <shellapi.h>
 #ifndef VERSION
-#define VERSION "1.2"
+#define VERSION "1.3"
 #endif
 #define NEWS_HOME L"https://github.com/dooly147/RealisticScaniaSmartDash"
 namespace news {

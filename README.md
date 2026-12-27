@@ -1,15 +1,15 @@
-# Realistic Scania Smart Dash (plugin)
+# Realistic Scania Smart Dash (plugin) &emsp; [DOWNLOAD ➜](https://github.com/dooly147/RealisticScaniaSmartDash/releases/latest/download/RealisticScaniaSmartDash.dll)
 
-[한국어](#한국어)
+[한국어 설명](#한국어)
 
-The plugin for the Euro Truck Simulator 2 mod **Realistic Scania Smart Dash**. It gives the dashboard what the game does not show by itself: the adaptive cruise distance, the vehicle ahead, lane keeping, axle weights, the height of the suspension, a driving score and the windows on both sides.
+The plugin for the Euro Truck Simulator 2 mod **Realistic Scania Smart Dash**. It gives the dashboard what the game does not show by itself: the adaptive cruise distance, the vehicle ahead, lane keeping, axle weights, the height of the suspension, a driving score, damage and wear, and the windows on both sides.
 
 You need both: the mod from the Steam Workshop and this plugin.
 
 ## Install
 
 1. Close the game.
-2. Download `RealisticScaniaSmartDash.dll` from **Releases**.
+2. Download [`RealisticScaniaSmartDash.dll`](https://github.com/dooly147/RealisticScaniaSmartDash/releases/latest/download/RealisticScaniaSmartDash.dll).
 3. Put it in `Steam\steamapps\common\Euro Truck Simulator 2\bin\win_x64\plugins`. If there is no `plugins` folder, make one.
 4. Turn on the mod in the Mod Manager.
 5. Start the game and press **OK** when it asks about SDK features.
@@ -38,11 +38,24 @@ Choose **Driving score** for the left or right window. Each time you get up to f
 
 Nothing is rated while cruise control is on, and gentle slopes that you can hardly see do not count as hills.
 
+## Damage and wear
+
+Choose **Damage and wear** for the left or right window. The rows are the truck, the trailer and the cargo.
+
+| Sign | Meaning |
+| --- | --- |
+| Wrench | Damage; a repair takes it away |
+| Arrow | Permanent wear; only new parts help |
+| Wheel | Tyre wear |
+
+Yellow is damage from 1 % and wear from 20 %, red the level of the engine warning light. All numbers come from the game and show the worst part, as in the workshop. The Route Advisor adds damage and wear together and leaves out the tyres, so its number is different.
+
 ## Settings window
 
 `Shift + F10` opens it. There you can:
 
 - choose what the left and right windows show;
+- choose the text size and the size of the minimal page (Normal, Medium or Large);
 - change the keys;
 - click **Driving score** to read what each sign means and to reset the score (only from the driver's seat);
 - turn the note about new versions on or off.
@@ -71,14 +84,14 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 # 한국어
 
-유로 트럭 시뮬레이터 2 모드 **Realistic Scania Smart Dash**의 플러그인입니다. 게임이 원래 보여 주지 않는 것을 계기판에 보여 줍니다: 어댑티브 크루즈의 차간 거리, 앞차, 차선 유지, 축별 무게, 서스펜션 높이, 주행 점수, 양쪽 창.
+유로 트럭 시뮬레이터 2 모드 **Realistic Scania Smart Dash**의 플러그인입니다. 게임이 원래 보여 주지 않는 것을 계기판에 보여 줍니다: 어댑티브 크루즈의 차간 거리, 앞차, 차선 유지, 축별 무게, 서스펜션 높이, 주행 점수, 손상과 마모, 양쪽 창.
 
 스팀 창작마당의 모드와 이 플러그인이 둘 다 필요합니다.
 
 ## 설치
 
 1. 게임을 끕니다.
-2. **Releases**에서 `RealisticScaniaSmartDash.dll`을 받습니다.
+2. [`RealisticScaniaSmartDash.dll`](https://github.com/dooly147/RealisticScaniaSmartDash/releases/latest/download/RealisticScaniaSmartDash.dll)을 받습니다.
 3. `Steam\steamapps\common\Euro Truck Simulator 2\bin\win_x64\plugins`에 넣습니다. `plugins` 폴더가 없으면 새로 만드세요.
 4. 모드 관리자에서 모드를 켭니다.
 5. 게임을 켜고, SDK 기능을 쓰겠냐고 물으면 **확인**을 누릅니다.
@@ -107,11 +120,24 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 크루즈를 쓰는 동안에는 채점하지 않습니다. 눈으로 구분하기 어려운 완만한 길도 언덕으로 세지 않습니다.
 
+## 손상과 마모
+
+왼쪽이나 오른쪽 창에서 **손상과 마모**를 고르면 나옵니다. 트럭, 트레일러, 짐 세 줄입니다.
+
+| 그림 | 뜻 |
+| --- | --- |
+| 렌치 | 대미지. 수리하면 없어집니다 |
+| 화살표 | 영구 마모. 부품을 교체해야 없어집니다 |
+| 바퀴 | 타이어 마모 |
+
+노랑은 대미지 1 %, 마모 20 %부터이고, 빨강은 엔진 경고등이 켜지는 수준입니다. 숫자는 모두 게임 값이고, 정비소에 나오는 부품 중 제일 나쁜 것을 보여 줍니다. 어드바이저는 대미지와 마모를 더하고 타이어는 빼기 때문에 숫자가 다릅니다.
+
 ## 설정창
 
 `Shift + F10`으로 엽니다. 설정창에서는 다음을 할 수 있습니다.
 
 - 왼쪽 창과 오른쪽 창에 띄울 내용 고르기
+- 글씨 크기와 미니멀 화면 크기 고르기 (기본, 중간, 크게)
 - 키 바꾸기
 - **주행 점수**를 눌러 그림마다 무슨 뜻인지 보고, 점수 초기화하기 (초기화는 운전석에서만)
 - 새 버전 알림 켜기와 끄기
