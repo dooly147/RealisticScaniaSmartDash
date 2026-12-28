@@ -68,7 +68,7 @@ It uses the language of your Windows (16 languages).
 ## Good to know
 
 - It may not work with other Scania mods or dashboard mods. Just try it.
-- Single player only.
+- Made for single player. It can also be used in Convoy if the host turns on optional mods, but I only tested that alone. Feedback is welcome.
 - It works in the memory of the running game and changes no game files. After a game update some parts may stop until the plugin is updated.
 - While the game is in front it listens for its own keys, and while the settings window is open it keeps the mouse and keyboard from the game.
 - When the game starts it asks GitHub once for the number of the newest version. If there is a newer one, a small note stays on the first screen until you start to load your game. Nothing is downloaded by itself. You can turn this off in the settings (**Tell me about new versions**), and then it does not go online at all.
@@ -85,12 +85,11 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 ---
 
-## Support
+## Donate
 
-The mod and plugin are free and always will be. If you enjoy them and want to support my work, you can do it here (completely optional):
-https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W
+[![Donate](https://img.shields.io/badge/Donate-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W)
 
-모드와 플러그인은 앞으로도 무료입니다. 마음에 드셨다면 위 링크로 응원해 주셔도 됩니다. (선택입니다)
+The mod and plugin are free. Donations are optional.
 
 # 한국어
 
@@ -157,16 +156,15 @@ https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W
 ## 알아 두세요
 
 - 다른 스카니아 모드나 계기판 모드와 함께 쓰면 안 될 수 있습니다. 직접 시험해 보세요.
-- 싱글플레이 전용입니다.
+- 싱글플레이용입니다. 방장이 "선택형 MOD 사용"을 켜면 콘보이에서도 쓸 수 있지만, 혼자서만 시험해 봐서 피드백이 필요합니다.
 - 실행 중인 게임의 메모리에서 작동하며 게임 파일은 바꾸지 않습니다. 게임이 업데이트되면 플러그인을 새로 낼 때까지 일부 기능이 멈출 수 있습니다.
 - 게임이 앞에 있는 동안 자기 키를 기다립니다. 설정창이 열려 있는 동안에는 마우스와 키보드 입력이 게임으로 가지 않습니다.
 - 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창에서 새 버전 알림을 끄면 인터넷에 접속하지 않습니다.
 - 설정은 `%LOCALAPPDATA%\LaneAssist_panels.txt`에 저장됩니다.
 - 문제가 있으면 `Documents\Euro Truck Simulator 2\game.log.txt`에서 `[LaneAssist]`가 들어간 줄을 확인하세요.
 
-## Support
+## 후원
 
-The mod and plugin are free and always will be. If you enjoy them and want to support my work, you can do it here (completely optional):
-https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W
+[♥ 든든한 밥한끼 ♥](https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W)
 
-모드와 플러그인은 앞으로도 무료입니다. 마음에 드셨다면 위 링크로 응원해 주셔도 됩니다. (선택입니다)
+모드와 플러그인은 무료이고, 후원은 선택입니다.
