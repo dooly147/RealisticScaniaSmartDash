@@ -85,6 +85,13 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 
 ---
 
+## Support
+
+The mod and plugin are free and always will be. If you enjoy them and want to support my work, you can do it here (completely optional):
+https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W
+
+모드와 플러그인은 앞으로도 무료입니다. 마음에 드셨다면 위 링크로 응원해 주셔도 됩니다. (선택입니다)
+
 # 한국어
 
 유로 트럭 시뮬레이터 2 모드 **Realistic Scania Smart Dash**의 플러그인입니다. 게임이 원래 보여 주지 않는 것을 계기판에 보여 줍니다: 어댑티브 크루즈의 차간 거리, 앞차, 차선 유지, 축별 무게, 서스펜션 높이, 주행 점수, 손상과 마모, 양쪽 창.
@@ -156,3 +163,10 @@ zig c++ -target x86_64-windows-gnu -std=c++17 -I<scs-sdk>/include -O2 -shared -s
 - 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창에서 새 버전 알림을 끄면 인터넷에 접속하지 않습니다.
 - 설정은 `%LOCALAPPDATA%\LaneAssist_panels.txt`에 저장됩니다.
 - 문제가 있으면 `Documents\Euro Truck Simulator 2\game.log.txt`에서 `[LaneAssist]`가 들어간 줄을 확인하세요.
+
+## Support
+
+The mod and plugin are free and always will be. If you enjoy them and want to support my work, you can do it here (completely optional):
+https://www.paypal.com/ncp/payment/5RLNZRNZ3BE3W
+
+모드와 플러그인은 앞으로도 무료입니다. 마음에 드셨다면 위 링크로 응원해 주셔도 됩니다. (선택입니다)
