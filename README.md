@@ -35,11 +35,13 @@ Choose **Driving score** for the left or right window. Each time you get up to f
 
 | Sign | What gives a high score |
 | --- | --- |
-| Hill driving | The foot is off the accelerator before a clear downhill, and the truck rolls down |
+| Hill driving | The foot is off the accelerator on a downhill, and the truck rolls |
 | Brake use | Braking gently; slowing down with the retarder first gives a little extra |
 | Anticipation | Rolling for a while before the foot brake is used |
 
-Nothing is rated while cruise control is on, and gentle slopes that you can hardly see do not count as hills.
+When the green light blinks, lift off the accelerator. While it stays on, you are being scored. It comes on shortly before a downhill starts, on the roads of the base game and its map DLCs. On roads of map mods it comes on when the downhill begins.
+
+Downhills on cruise control and emergency braking are not rated.
 
 ## Damage and wear
 
@@ -51,7 +53,7 @@ Choose **Damage and wear** for the left or right window. The rows are the truck,
 | Arrow | Permanent wear; only new parts help |
 | Wheel | Tyre wear |
 
-Yellow is damage from 1 % and wear from 20 %, red the level of the engine warning light. All numbers come from the game and show the worst part, as in the workshop. The Route Advisor adds damage and wear together and leaves out the tyres, so its number is different.
+Yellow is damage from 1 % and wear from 10 % (tyres 20 %). Red is damage above 15 % (cargo 10 %) and wear from 30 %. All numbers come from the game and show the worst part, as in the workshop. The Route Advisor adds damage and wear together and leaves out the tyres, so its number is different.
 
 ## Settings window
 
@@ -59,17 +61,21 @@ Yellow is damage from 1 % and wear from 20 %, red the level of the engine warnin
 
 - choose what the left and right windows show;
 - choose the text size and the size of the minimal page (Normal, Medium or Large);
+- choose the lowest speed for cruise control (30, 25, 20 or 15 km/h) and what happens if you set it lower: it turns off or stays there;
+- choose the lowest speed for lane keeping (55, 50, 40 or 30 km/h);
 - change the keys;
 - click **Driving score** to read what each sign means and to reset the score (only from the driver's seat);
 - turn the note about new versions on or off.
 
-It uses the language of your Windows (16 languages).
+It uses the display language of your Windows (16 languages).
+
+The plugin only lowers the speed from which cruise control and lane keeping can be used. Everything else works as in the original game. If your speed drops below the lowest speed with cruise control on, please brake yourself: the game may switch it off and release the brakes.
 
 ## Good to know
 
 - It may not work with other Scania mods or dashboard mods. Just try it.
 - Made for single player. It can also be used in Convoy if the host turns on optional mods, but I only tested that alone. Feedback is welcome.
-- It works in the memory of the running game and changes no game files. After a game update some parts may stop until the plugin is updated.
+- It works in the memory of the running game and changes no game files. After a game update some parts may stop working.
 - While the game is in front it listens for its own keys, and while the settings window is open it keeps the mouse and keyboard from the game.
 - When the game starts it asks GitHub once for the number of the newest version. If there is a newer one, a small note stays on the first screen until you start to load your game. Nothing is downloaded by itself. You can turn this off in the settings (**Tell me about new versions**), and then it does not go online at all.
 - Your choices are saved in `%LOCALAPPDATA%\LaneAssist_panels.txt`.
@@ -123,11 +129,13 @@ The mod and plugin are free. Donations are optional.
 
 | 그림 | 점수가 높은 경우 |
 | --- | --- |
-| 언덕 운전 | 확실한 내리막 전에 액셀에서 발을 떼고 굴러 내려갈 때 |
+| 언덕 운전 | 내리막에서 액셀을 떼고 굴러 내려갈 때 |
 | 브레이크 사용 | 부드럽게 밟을 때. 리타더로 먼저 속도를 줄이면 조금 더 받습니다 |
 | 예측 운전 | 풋브레이크를 밟기 전에 액셀을 떼고 오래 굴러갈 때 |
 
-크루즈를 쓰는 동안에는 채점하지 않습니다. 눈으로 구분하기 어려운 완만한 길도 언덕으로 세지 않습니다.
+초록불이 깜빡이면 액셀을 놓으세요. 계속 켜져 있으면 채점 중입니다. 게임 기본 지도와 지도 DLC의 도로에서는 내리막이 시작되기 조금 전에 켜집니다. 지도 모드의 도로에서는 내리막이 시작될 때 켜집니다.
+
+크루즈로 내려가는 언덕과 긴급 제동은 채점하지 않습니다.
 
 ## 손상과 마모
 
@@ -139,7 +147,7 @@ The mod and plugin are free. Donations are optional.
 | 화살표 | 영구 마모. 부품을 교체해야 없어집니다 |
 | 바퀴 | 타이어 마모 |
 
-노랑은 대미지 1 %, 마모 20 %부터이고, 빨강은 엔진 경고등이 켜지는 수준입니다. 숫자는 모두 게임 값이고, 정비소에 나오는 부품 중 제일 나쁜 것을 보여 줍니다. 어드바이저는 대미지와 마모를 더하고 타이어는 빼기 때문에 숫자가 다릅니다.
+노랑은 대미지 1 %, 마모 10 %(타이어 20 %)부터이고, 빨강은 대미지 15 %(짐 10 %) 초과, 마모 30 %부터입니다. 숫자는 모두 게임 값이고, 정비소에 나오는 부품 중 제일 나쁜 것을 보여 줍니다. 어드바이저는 대미지와 마모를 더하고 타이어는 빼기 때문에 숫자가 다릅니다.
 
 ## 설정창
 
@@ -147,17 +155,21 @@ The mod and plugin are free. Donations are optional.
 
 - 왼쪽 창과 오른쪽 창에 띄울 내용 고르기
 - 글씨 크기와 미니멀 화면 크기 고르기 (기본, 중간, 크게)
+- 크루즈 최저 속도 고르기 (30, 25, 20, 15km/h), 더 내리면 꺼질지 유지할지 고르기
+- 차선 유지 최저 속도 고르기 (55, 50, 40, 30km/h)
 - 키 바꾸기
 - **주행 점수**를 눌러 그림마다 무슨 뜻인지 보고, 점수 초기화하기 (초기화는 운전석에서만)
 - 새 버전 알림 켜기와 끄기
 
-윈도우 언어에 맞춰 나옵니다. (16개 언어)
+윈도우 표시 언어에 맞춰 나옵니다. (16개 언어)
+
+플러그인은 크루즈와 차선 유지를 쓸 수 있는 최저 속도만 낮춥니다. 나머지는 모두 게임 순정 그대로입니다. 크루즈를 켠 채 최저 속도 아래로 떨어지면 직접 브레이크를 밟아 주세요. 게임이 크루즈를 끄면서 브레이크도 놓을 수 있습니다.
 
 ## 알아 두세요
 
 - 다른 스카니아 모드나 계기판 모드와 함께 쓰면 안 될 수 있습니다. 직접 시험해 보세요.
 - 싱글플레이용입니다. 방장이 "선택형 MOD 사용"을 켜면 콘보이에서도 쓸 수 있지만, 혼자서만 시험해 봐서 피드백이 필요합니다.
-- 실행 중인 게임의 메모리에서 작동하며 게임 파일은 바꾸지 않습니다. 게임이 업데이트되면 플러그인을 새로 낼 때까지 일부 기능이 멈출 수 있습니다.
+- 실행 중인 게임의 메모리에서 작동하며 게임 파일은 바꾸지 않습니다. 게임이 업데이트되면 일부 기능이 멈출 수 있습니다.
 - 게임이 앞에 있는 동안 자기 키를 기다립니다. 설정창이 열려 있는 동안에는 마우스와 키보드 입력이 게임으로 가지 않습니다.
 - 게임을 켤 때 GitHub에서 최신 버전 번호를 한 번 확인합니다. 새 버전이 있으면 첫 화면에 작은 알림이 뜨고, 게임을 불러오면 사라집니다. 파일을 자동으로 받지는 않습니다. 설정창에서 새 버전 알림을 끄면 인터넷에 접속하지 않습니다.
 - 설정은 `%LOCALAPPDATA%\LaneAssist_panels.txt`에 저장됩니다.
