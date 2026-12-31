@@ -43,6 +43,99 @@ When the green light blinks, lift off the accelerator. While it stays on, you ar
 
 Downhills on cruise control and emergency braking are not rated.
 
+### Scoring guide
+
+Each time you get 1 to 5 stars, in half steps. 5 stars are 100 %, 1 star is 20 %.
+
+#### Brake use
+
+Only the hardest moment of each braking counts, not the whole braking.
+
+| Speed lost in one second | Stars |
+| --- | --- |
+| up to 7 km/h | 5 |
+| 10 km/h | 4 |
+| 12 to 13 km/h | 3 |
+| 15 km/h | 2 |
+| 18 km/h or more | 1 |
+
+It is a little more forgiving below 30 km/h and a little stricter above 60 km/h. Loaded or empty, the pedal has to be pressed gently.
+
+**Bonus** (never more than 5 stars in total)
+
+| What you do | Stars |
+| --- | --- |
+| Slow down a lot with the retarder or engine brake first, then use the pedal | +1 |
+| The same, but only half as much | +0.5 |
+| The automatic retarder or engine brake helps while you brake (only from 3 stars) | +0.5 |
+| Slow down only with the retarder or engine brake, no pedal | 5 stars for brake use and anticipation |
+
+The automatic one gives +0.5 at most. The whole star is only for using it yourself.
+
+How much you have to slow down with it depends on the total weight of the truck:
+
+| Total weight | for +1 | for +0.5 | without the pedal |
+| --- | --- | --- | --- |
+| 15 t or less | 16 km/h | 8 km/h | about 10 km/h |
+| 20 t | 12 km/h | 6 km/h | about 8 km/h |
+| 30 t | 8 km/h | 4 km/h | about 5 km/h |
+| 40 t | 6 km/h | 3 km/h | 5 km/h |
+
+**When is a braking rated?** You have to slow down by at least this much. A hard braking (about 11 km/h or more in one second) always counts.
+
+| Speed before | At least |
+| --- | --- |
+| up to 25 km/h | 5 km/h |
+| up to 40 km/h | 6 km/h |
+| up to 60 km/h | 7 km/h |
+| up to 80 km/h | 8 km/h |
+| above 80 km/h | 10 km/h |
+
+- Below 15 km/h, for example at the cargo base, gentle stops are not rated, but a hard stop is.
+- In a traffic jam a gentle braking counts once, and then again after you have driven faster than 40 km/h.
+- Letting go of the pedal and pressing it again within 2.5 seconds is still the same braking.
+
+#### Anticipation
+
+How long the truck rolls before you use the foot brake. The harder you brake and the faster you were, the more time it takes. This gives 5 stars:
+
+| Hardest moment of the braking | from 30 km/h | from 50 km/h | from 80 km/h |
+| --- | --- | --- | --- |
+| 7 km/h in one second | 2 s | 2.5 s | 3 s |
+| 10 km/h in one second | 3 s | 3.5 s | 4.5 s |
+| 15 km/h in one second | 4 s | 5 s | 5 s |
+
+- Half of the time gives 3 stars. Going straight from the accelerator to the brake gives 1 star.
+- More than 5 seconds are never needed.
+- A long and very gentle braking gives at least 3 stars.
+- With cruise control, the time starts when it is turned off.
+- If you use the retarder or engine brake before the pedal, less than half of that time counts here.
+- It is not rated when a vehicle has just cut in front of you.
+
+#### Hill driving
+
+From 40 km/h. When the green light blinks, lift off the accelerator within 3 seconds and let the truck roll.
+
+| On the way down | Stars |
+| --- | --- |
+| Rolling at least 90 % of the time | 5 |
+| Rolling about half of the time | 3 |
+| Lifting off too late, or accelerating again for 3 seconds | 3 at most |
+| Never lifting off | 1 |
+
+- If you are well below the speed limit you may accelerate. That time does not count.
+- With cruise control on, the light blinks too. Turn it off and let the truck roll to get stars. If you leave it on, you lose nothing.
+- Very short downhills, sharp bends and exits can only give you a good score, never a bad one.
+
+#### Tips
+
+- **Keyboard:** a key is either fully pressed or not, so gentle braking is hard. Slowing down only with the retarder or engine brake is the best way.
+- **Automatic retarder:** the brakes work harder with it, so press the pedal even more gently.
+
+#### How it was made
+
+The scoring guide is based on Scania's public patents and information. I rebuilt a realistic scoring system to fit the game, taking speed, road length and other things into account. It also adjusts automatically to the weight of the truck, trailer and cargo, which the plugin already measures.
+
 ## Damage and wear
 
 Choose **Damage and wear** for the left or right window. The rows are the truck, the trailer and the cargo.
@@ -136,6 +229,99 @@ The mod and plugin are free. Donations are optional.
 초록불이 깜빡이면 액셀을 놓으세요. 계속 켜져 있으면 채점 중입니다. 게임 기본 지도와 지도 DLC의 도로에서는 내리막이 시작되기 조금 전에 켜집니다. 지도 모드의 도로에서는 내리막이 시작될 때 켜집니다.
 
 크루즈로 내려가는 언덕과 긴급 제동은 채점하지 않습니다.
+
+### 채점 기준표
+
+한 번에 별 1개에서 5개까지, 반 개 단위로 받습니다. 별 5개가 100 %, 1개가 20 %입니다.
+
+#### 브레이크 사용
+
+제동 전체가 아니라, 한 번 제동할 때 가장 세게 줄어든 순간만 봅니다.
+
+| 1초에 줄어든 속도 | 별 |
+| --- | --- |
+| 7km/h 이하 | 5개 |
+| 10km/h | 4개 |
+| 12~13km/h | 3개 |
+| 15km/h | 2개 |
+| 18km/h 이상 | 1개 |
+
+30km/h 아래에서는 조금 너그럽고, 60km/h 위에서는 조금 엄격합니다. 짐이 있든 없든 페달은 부드럽게 밟아야 합니다.
+
+**보너스** (합쳐서 별 5개를 넘지 않습니다)
+
+| 이렇게 하면 | 별 |
+| --- | --- |
+| 리타더나 엔진 브레이크로 먼저 많이 줄이고 페달을 밟음 | +1개 |
+| 위와 같지만 절반만 줄임 | +0.5개 |
+| 페달을 밟을 때 자동 리타더나 자동 엔진 브레이크가 도와줌 (별 3개 이상일 때만) | +0.5개 |
+| 페달 없이 리타더나 엔진 브레이크로만 줄임 | 브레이크 사용과 예측 운전 모두 5개 |
+
+자동은 최대 +0.5개입니다. +1개는 직접 썼을 때만 받습니다.
+
+얼마나 줄여야 하는지는 트럭 총중량에 따라 다릅니다.
+
+| 총중량 | +1개 | +0.5개 | 페달 없이 |
+| --- | --- | --- | --- |
+| 15t 이하 | 16km/h | 8km/h | 약 10km/h |
+| 20t | 12km/h | 6km/h | 약 8km/h |
+| 30t | 8km/h | 4km/h | 약 5km/h |
+| 40t | 6km/h | 3km/h | 5km/h |
+
+**언제 채점하나요?** 속도를 아래만큼은 줄여야 합니다. 세게 밟으면(1초에 약 11km/h 이상) 항상 채점합니다.
+
+| 줄이기 전 속도 | 최소한 |
+| --- | --- |
+| 25km/h까지 | 5km/h |
+| 40km/h까지 | 6km/h |
+| 60km/h까지 | 7km/h |
+| 80km/h까지 | 8km/h |
+| 80km/h 초과 | 10km/h |
+
+- 상하차지처럼 15km/h 아래에서는 부드럽게 서면 채점하지 않고, 세게 서면 채점합니다.
+- 막히는 길에서 부드러운 제동은 한 번만 채점하고, 40km/h를 넘긴 뒤에 다시 채점합니다.
+- 페달을 뗐다가 2.5초 안에 다시 밟으면 같은 제동으로 봅니다.
+
+#### 예측 운전
+
+풋브레이크를 밟기 전에 얼마나 오래 굴러갔는지 봅니다. 세게 밟을수록, 빨리 달리던 중일수록 더 오래 굴러가야 합니다. 아래 시간이면 별 5개입니다.
+
+| 제동 중 가장 센 순간 | 30km/h에서 | 50km/h에서 | 80km/h에서 |
+| --- | --- | --- | --- |
+| 1초에 7km/h | 2초 | 2.5초 | 3초 |
+| 1초에 10km/h | 3초 | 3.5초 | 4.5초 |
+| 1초에 15km/h | 4초 | 5초 | 5초 |
+
+- 절반만 굴러가면 별 3개, 액셀에서 바로 브레이크로 가면 1개입니다.
+- 5초보다 오래 굴러갈 필요는 없습니다.
+- 아주 부드럽고 길게 밟으면 최소 3개입니다.
+- 크루즈를 썼다면 크루즈가 꺼진 순간부터 잽니다.
+- 페달을 밟기 전에 리타더나 엔진 브레이크를 쓰면 그 시간은 절반도 안 쳐줍니다.
+- 앞에 차가 방금 끼어들었으면 채점하지 않습니다.
+
+#### 언덕 운전
+
+40km/h부터 봅니다. 초록불이 깜빡이면 3초 안에 액셀을 놓고 굴러가세요.
+
+| 내리막에서 | 별 |
+| --- | --- |
+| 90 % 이상 굴러감 | 5개 |
+| 절반쯤 굴러감 | 3개 |
+| 액셀을 늦게 놓거나, 다시 3초 동안 밟음 | 최대 3개 |
+| 액셀을 끝까지 안 놓음 | 1개 |
+
+- 제한속도보다 많이 느리면 액셀을 밟아도 됩니다. 그 시간은 세지 않습니다.
+- 크루즈 중에도 초록불이 깜빡입니다. 크루즈를 끄고 굴러가면 별을 받고, 그대로 둬도 점수가 깎이지 않습니다.
+- 아주 짧은 내리막, 급한 커브, 나들목은 점수가 좋을 때만 반영합니다.
+
+#### 팁
+
+- **키보드:** 키는 끝까지 눌리거나 안 눌리거나 둘 중 하나라 부드럽게 밟기 어렵습니다. 리타더나 엔진 브레이크로만 줄이는 게 가장 좋습니다.
+- **자동 리타더:** 브레이크가 더 잘 듣기 때문에 페달을 더 섬세하게 밟아야 합니다.
+
+#### 어떻게 만들었나요
+
+점수 평가표는 공개된 스카니아 특허와 정보를 토대로 만들었습니다. 현실적인 평가표를 게임에 맞춰 속도와 도로 길이 등을 조합해 재구성했으며, 플러그인이 계산하는 트럭, 트레일러, 짐의 하중에 맞추어 자동으로 계산됩니다.
 
 ## 손상과 마모
 
