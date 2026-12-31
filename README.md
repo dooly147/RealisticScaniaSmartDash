@@ -72,14 +72,32 @@ It is a little more forgiving below 30 km/h and a little stricter above 60 km/h.
 
 The automatic systems give +0.5 at most. For the full star you have to use the retarder or engine brake yourself.
 
-How much you have to slow down depends on the total weight:
+**Speed to lose with the retarder**
 
-| Total weight | +1 | +0.5 | 5 stars without the pedal |
-| --- | --- | --- | --- |
-| 15 t or less | 16 km/h | 8 km/h | about 10 km/h |
-| 20 t | 12 km/h | 6 km/h | about 8 km/h |
-| 30 t | 8 km/h | 4 km/h | about 5 km/h |
-| 40 t | 6 km/h | 3 km/h | 5 km/h |
+It does not matter how fast you were. It depends on the total weight (truck + trailer + cargo). The engine brake counts in the same way.
+
+**1. Retarder first, then the foot brake:** the bonus is added to your foot brake score.
+
+| Total weight | +1 | +0.5 |
+| --- | --- | --- |
+| 15 t or less (empty) | 16 km/h | 8 km/h |
+| 20 t | 12 km/h | 6 km/h |
+| 30 t | 8 km/h | 4 km/h |
+| 40 t | 6 km/h | 3 km/h |
+
+Example: total weight 15 t, 80 km/h. Slow down to 64 km/h with the retarder, then use the foot brake: +1.
+
+This +1 is added to the stars from the first table, "Speed lost in one second". For example, if you lose 10 km/h in one second with the foot brake, you get 4 + 1 = 5 stars.
+
+**2. No foot brake at all:** slow down by this much and you get 5 stars.
+
+| Total weight | 5 stars |
+| --- | --- |
+| 15 t or less (empty) | about 10 km/h |
+| 20 t | about 8 km/h |
+| 30 t or more | about 5 km/h |
+
+Example: total weight 15 t, 80 km/h. Slow down to 70 km/h with the retarder, then accelerate again without using the foot brake: 5 stars.
 
 **When is it rated?** You have to slow down by at least this much. Hard braking (about 11 km/h or more in one second) always counts.
 
@@ -255,18 +273,36 @@ The mod and plugin are free. Donations are optional.
 | 리타더나 엔진 브레이크로 충분히 감속한 뒤 페달을 밟음 | +1개 |
 | 위 기준의 절반만 감속한 뒤 페달을 밟음 | +0.5개 |
 | 자동 리타더나 자동 엔진 브레이크가 켜져 있음 (별 3개 이상일 때) | +0.5개 |
-| 페달을 안 밟고 리타더나 엔진 브레이크로만 감속 | 브레이크 사용, 예측 운전 모두 5개 |
+| 풋브레이크를 안 밟고 리타더나 엔진 브레이크로만 감속 | 브레이크 사용, 예측 운전 모두 5개 |
 
 자동으로는 최대 +0.5개까지만 받습니다. +1개를 받으려면 직접 조작해야 합니다.
 
-얼마나 감속해야 하는지는 총중량에 따라 달라집니다.
+**리타더로 줄여야 하는 속도**
 
-| 총중량 | +1개 | +0.5개 | 페달 없이 5개 |
-| --- | --- | --- | --- |
-| 15t 이하 | 16km/h | 8km/h | 약 10km/h |
-| 20t | 12km/h | 6km/h | 약 8km/h |
-| 30t | 8km/h | 4km/h | 약 5km/h |
-| 40t | 6km/h | 3km/h | 5km/h |
+달리던 속도와는 상관없고, 총중량(트럭 + 트레일러 + 짐)에 따라 달라집니다. 엔진 브레이크도 똑같이 인정됩니다.
+
+**1. 리타더로 줄인 다음 풋브레이크도 밟을 때:** 풋브레이크 점수에 보너스가 더해집니다.
+
+| 총중량 | +1개 | +0.5개 |
+| --- | --- | --- |
+| 15t 이하 (공차) | 16km/h | 8km/h |
+| 20t | 12km/h | 6km/h |
+| 30t | 8km/h | 4km/h |
+| 40t | 6km/h | 3km/h |
+
+예: 총중량 15t으로 80km/h로 달리다가 리타더로 64km/h까지 줄인 뒤 풋브레이크를 밟으면 +1개입니다.
+
+이 +1개는 맨 위 "1초 동안 줄어든 속도" 표에서 받은 별에 추가되는 점수입니다. 예를 들어 풋브레이크로 1초에 10km/h를 줄였다면 4개 + 1개 = 5개입니다.
+
+**2. 풋브레이크를 끝까지 안 밟을 때:** 아래만큼만 줄이면 바로 별 5개입니다.
+
+| 총중량 | 별 5개 |
+| --- | --- |
+| 15t 이하 (공차) | 약 10km/h |
+| 20t | 약 8km/h |
+| 30t 이상 | 약 5km/h |
+
+예: 총중량 15t으로 80km/h로 달리다가 리타더로 70km/h까지 줄이고, 풋브레이크 없이 다시 액셀을 밟으면 별 5개입니다.
 
 **채점되는 최소 감속량**
 
