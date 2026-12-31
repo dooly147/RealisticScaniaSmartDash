@@ -87,7 +87,7 @@ It does not matter how fast you were. It depends on the total weight (truck + tr
 
 Example: total weight 15 t, 80 km/h. Slow down to 64 km/h with the retarder, then use the foot brake: +1.
 
-This +1 is added to the stars from the first table, "Speed lost in one second". For example, if you lose 10 km/h in one second with the foot brake, you get 4 + 1 = 5 stars.
+This +1 is added to the stars from the first table, "Speed lost in one second". For example, if you slow down by 16 km/h with the retarder and then lose 10 km/h in one second with the foot brake, you get 4 + 1 = 5 stars.
 
 **2. No foot brake at all:** slow down by this much and you get 5 stars.
 
@@ -292,7 +292,7 @@ The mod and plugin are free. Donations are optional.
 
 예: 총중량 15t으로 80km/h로 달리다가 리타더로 64km/h까지 줄인 뒤 풋브레이크를 밟으면 +1개입니다.
 
-이 +1개는 맨 위 "1초 동안 줄어든 속도" 표에서 받은 별에 추가되는 점수입니다. 예를 들어 풋브레이크로 1초에 10km/h를 줄였다면 4개 + 1개 = 5개입니다.
+이 +1개는 맨 위 "1초 동안 줄어든 속도" 표에서 받은 별에 추가되는 점수입니다. 예를 들어 리타더로 16km/h를 줄인 후 풋브레이크로 1초에 10km/h를 줄였다면 4개 + 1개 = 5개입니다.
 
 **2. 풋브레이크를 끝까지 안 밟을 때:** 아래만큼만 줄이면 바로 별 5개입니다.
 
